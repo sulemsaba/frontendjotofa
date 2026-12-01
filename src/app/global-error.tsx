@@ -17,7 +17,7 @@ export default function GlobalError({
     <html lang="en">
       <body className="flex items-center justify-center min-h-screen bg-background px-4">
         <div className="text-center max-w-md">
-          <h1 className="text-6xl font-bold text-jotofa-accent mb-4">
+          <h1 className="text-6xl font-bold text-jotofa-navy dark:text-white mb-4">
             500
           </h1>
           <h2 className="text-2xl font-semibold text-foreground mb-3">
@@ -28,7 +28,7 @@ export default function GlobalError({
           </p>
           <button
             onClick={reset}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-jotofa-accent text-jotofa-navy rounded-full font-semibold text-sm transition-all hover:shadow-lg"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-jotofa-navy text-white rounded-full font-semibold text-sm transition-colors hover:bg-jotofa-navy-deep"
           >
             Try again
           </button>

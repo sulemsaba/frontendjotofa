@@ -31,7 +31,7 @@ export default function Error({
         <button
           onClick={reset}
           aria-label="Try again - reload the page"
-          className="px-6 py-2.5 bg-jotofa-accent text-jotofa-navy font-semibold rounded-full hover:bg-jotofa-accent-dark transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="px-6 py-2.5 bg-jotofa-navy text-white font-semibold rounded-full hover:bg-jotofa-navy-deep dark:bg-white dark:text-jotofa-navy dark:hover:bg-white/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Try Again
         </button>

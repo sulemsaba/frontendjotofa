@@ -11,7 +11,7 @@ function CareersSkeleton() {
   return (
     <div className="flex items-center justify-center min-h-[60vh] bg-background">
       <div className="flex flex-col items-center gap-4">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-jotofa-accent/20 border-t-jotofa-accent" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-jotofa-navy/15 border-t-jotofa-navy dark:border-white/15 dark:border-t-jotofa-accent" />
         <p className="text-muted-foreground text-sm">Loading opportunities...</p>
       </div>
     </div>
