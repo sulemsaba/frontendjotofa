@@ -1,29 +1,11 @@
-import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { NewsDetailClient } from "./client";
-import { getNews, type PublicNewsArticle } from "@/lib/api";
-import { FALLBACK_ARTICLES, mapArticle, type RawArticle } from "@/lib/news-constants";
+import { loadNews } from "@/lib/news-data";
 import { absoluteUrl, pageMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { StructuredData } from "@/components/structured-data";
 
 interface Props { params: Promise<{ slug: string }> }
-
-interface NewsData {
-  articles: RawArticle[];
-  raw: PublicNewsArticle[];
-  /** True when the backend is unreachable or empty and demo articles are shown. */
-  isFallback: boolean;
-}
-
-// One backend call per request, shared by generateMetadata and the page.
-const loadNews = cache(async (): Promise<NewsData> => {
-  try {
-    const raw = await getNews();
-    if (raw.length > 0) return { articles: raw.map(mapArticle), raw, isFallback: false };
-  } catch { /* backend unreachable: fall through to the demo articles */ }
-  return { articles: FALLBACK_ARTICLES, raw: [], isFallback: true };
-});
 
 function snippet(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -33,7 +15,7 @@ function snippet(text: string, max = 160): string {
 
 const ORG_AUTHOR = /jotofa|utec|cleaning|staffing/i;
 
-// ─── Dynamic metadata per article ───
+// --- Dynamic metadata per article ---
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { articles, raw, isFallback } = await loadNews();
@@ -57,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-// ─── Server-rendered page ───
+// --- Server-rendered page ---
 export default async function NewsDetailPage({ params }: Props) {
   const { slug } = await params;
   const { articles, raw, isFallback } = await loadNews();
@@ -65,7 +47,12 @@ export default async function NewsDetailPage({ params }: Props) {
   const article = articles.find((a) => a.slug === slug);
   if (!article) notFound();
 
-  const relatedArticles = articles.filter((a) => a.slug !== slug).slice(0, 3);
+  // Same category first, then the most recent of the rest.
+  const others = articles.filter((a) => a.slug !== slug);
+  const relatedArticles = [
+    ...others.filter((a) => a.categoryKey === article.categoryKey),
+    ...others.filter((a) => a.categoryKey !== article.categoryKey),
+  ].slice(0, 3);
   const source = raw.find((a) => a.slug === slug);
   const url = `${SITE_URL}/news/${article.slug}`;
 
@@ -107,7 +94,11 @@ export default async function NewsDetailPage({ params }: Props) {
           />
         </>
       )}
-      <NewsDetailClient article={article} relatedArticles={relatedArticles} />
+      <NewsDetailClient
+        article={article}
+        relatedArticles={relatedArticles}
+        shareUrl={isFallback ? undefined : url}
+      />
     </div>
   );
 }

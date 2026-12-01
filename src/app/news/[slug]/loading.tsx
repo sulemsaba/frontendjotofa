@@ -1,88 +1,23 @@
+// Skeleton matching the single-column article layout in news-detail.tsx.
 export default function NewsDetailLoading() {
   return (
-    <main className="flex-1 pt-16">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
-        {/* Back button skeleton */}
-        <div className="h-5 w-40 bg-gray-800 rounded animate-pulse mb-8" />
-
-        <div className="grid md:grid-cols-2fr-1fr gap-10">
-          {/* Main content skeleton */}
-          <div>
-            {/* Category badge */}
-            <div className="h-6 w-24 bg-gray-800 rounded-full animate-pulse mb-4" />
-
-            {/* Title */}
-            <div className="h-10 bg-gray-800 rounded animate-pulse mb-3" />
-            <div className="h-10 w-3/4 bg-gray-800 rounded animate-pulse mb-4" />
-
-            {/* Meta */}
-            <div className="h-4 w-64 bg-gray-800 rounded animate-pulse mb-6" />
-
-            {/* Featured image */}
-            <div className="w-full aspect-video bg-gray-800 rounded-xl animate-pulse mb-8" />
-
-            {/* Content paragraphs */}
-            <div className="space-y-3">
-              <div className="h-4 bg-gray-800 rounded animate-pulse" />
-              <div className="h-4 bg-gray-800 rounded animate-pulse" />
-              <div className="h-4 w-5/6 bg-gray-800 rounded animate-pulse" />
-              <div className="h-4 bg-gray-800 rounded animate-pulse" />
-              <div className="h-4 w-4/6 bg-gray-800 rounded animate-pulse" />
-              <div className="h-4 bg-gray-800 rounded animate-pulse" />
-              <div className="h-4 bg-gray-800 rounded animate-pulse" />
-              <div className="h-4 w-3/4 bg-gray-800 rounded animate-pulse" />
-            </div>
-          </div>
-
-          {/* Sidebar skeleton */}
-          <div>
-            {/* Share section */}
-            <div className="h-5 w-32 bg-gray-800 rounded animate-pulse mb-4" />
-            <div className="flex gap-2 mb-8">
-              <div className="h-10 w-10 bg-gray-800 rounded-full animate-pulse" />
-              <div className="h-10 w-10 bg-gray-800 rounded-full animate-pulse" />
-              <div className="h-10 w-10 bg-gray-800 rounded-full animate-pulse" />
-            </div>
-
-            {/* Tags */}
-            <div className="h-5 w-20 bg-gray-800 rounded animate-pulse mb-4" />
-            <div className="flex flex-wrap gap-2 mb-8">
-              <div className="h-6 w-20 bg-gray-800 rounded-full animate-pulse" />
-              <div className="h-6 w-24 bg-gray-800 rounded-full animate-pulse" />
-              <div className="h-6 w-16 bg-gray-800 rounded-full animate-pulse" />
-            </div>
-
-            {/* Related */}
-            <div className="h-5 w-28 bg-gray-800 rounded animate-pulse mb-4" />
-            <div className="space-y-4">
-              <div className="flex gap-3">
-                <div className="h-16 w-16 bg-gray-800 rounded animate-pulse flex-shrink-0" />
-                <div className="flex-1">
-                  <div className="h-4 bg-gray-800 rounded animate-pulse mb-2" />
-                  <div className="h-3 w-20 bg-gray-800 rounded animate-pulse" />
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <div className="h-16 w-16 bg-gray-800 rounded animate-pulse flex-shrink-0" />
-                <div className="flex-1">
-                  <div className="h-4 bg-gray-800 rounded animate-pulse mb-2" />
-                  <div className="h-3 w-20 bg-gray-800 rounded animate-pulse" />
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <div className="h-16 w-16 bg-gray-800 rounded animate-pulse flex-shrink-0" />
-                <div className="flex-1">
-                  <div className="h-4 bg-gray-800 rounded animate-pulse mb-2" />
-                  <div className="h-3 w-20 bg-gray-800 rounded animate-pulse" />
-                </div>
-              </div>
-            </div>
-
-            {/* Newsletter */}
-            <div className="h-32 bg-gray-800 rounded-xl animate-pulse mt-8" />
-          </div>
-        </div>
+    <div className="flex-1 pt-14 sm:pt-16" aria-busy="true" aria-label="Loading article">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-8 sm:pt-12">
+        <div className="h-4 w-40 rounded bg-muted animate-pulse mb-8" />
+        <div className="h-4 w-52 rounded bg-muted animate-pulse mb-4" />
+        <div className="h-9 sm:h-11 rounded bg-muted animate-pulse mb-3" />
+        <div className="h-9 sm:h-11 w-3/4 rounded bg-muted animate-pulse mb-5" />
+        <div className="h-4 w-32 rounded bg-muted animate-pulse" />
       </div>
-    </main>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 mt-8 sm:mt-10">
+        <div className="aspect-[3/2] sm:aspect-[16/9] rounded-2xl bg-muted animate-pulse" />
+      </div>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 mt-8 sm:mt-12 space-y-3 pb-20">
+        <div className="h-5 rounded bg-muted animate-pulse" />
+        <div className="h-5 rounded bg-muted animate-pulse" />
+        <div className="h-5 w-5/6 rounded bg-muted animate-pulse" />
+        <div className="h-5 w-2/3 rounded bg-muted animate-pulse" />
+      </div>
+    </div>
   );
 }

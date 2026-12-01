@@ -26,6 +26,9 @@ export const metadata: Metadata = {
    chunk is deferred.
    ────────────────────────────────────────────────────────────────────────── */
 
+// The news section reads the news backend: refresh the cached page every 5 minutes.
+export const revalidate = 300;
+
 const EcosystemShowcase = dynamic(() =>
   import("@/components/ecosystem-showcase").then((m) => m.EcosystemShowcase)
 );

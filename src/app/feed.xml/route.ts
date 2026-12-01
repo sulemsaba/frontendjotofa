@@ -43,7 +43,7 @@ export async function GET() {
   <channel>
     <title>JOTOFA GROUP - News &amp; Insights</title>
     <link>${SITE_URL}/news</link>
-    <description>Latest news, announcements, and insights from JOTOFA GROUP and its subsidiaries across Tanzania and East Africa.</description>
+    <description>Latest news, announcements, and insights from JOTOFA GROUP and its subsidiaries in Tanzania.</description>
     <language>en-tz</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>

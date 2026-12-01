@@ -1,177 +1,236 @@
-// ─── Shared News Constants ───
-// Used by: news.tsx, [slug]/page.tsx, news-detail.tsx
+// Shared news shapes, category mapping, formatting helpers and demo articles.
+// Used by: lib/news-data.ts (server loader), components/news.tsx,
+// components/news-detail.tsx, components/news-section.tsx.
+// Client-safe: nothing here touches the network.
 
 import { resolveImageUrl } from "./api";
 
-// ─── Category UI mappings ───
-export const CATEGORY_MAP: Record<string, {
+// --- Categories ---
+
+export interface NewsCategory {
   key: string;
-  color: string;
-  bg: string;
-  border: string;
   label: string;
-}> = {
-  "Company News":      { key: "group",       color: "text-foreground",     bg: "bg-jotofa-accent/10",   border: "border-jotofa-accent/20",   label: "Group Update" },
-  "Group Update":       { key: "group",       color: "text-foreground",     bg: "bg-jotofa-accent/10",   border: "border-jotofa-accent/20",   label: "Group Update" },
-  "UTEC Solutions":     { key: "utec",        color: "text-foreground",      bg: "bg-jotofa-accent/10",       border: "border-jotofa-accent/20",       label: "UTEC Solutions" },
-  "Technology":         { key: "utec",        color: "text-foreground",      bg: "bg-jotofa-accent/10",       border: "border-jotofa-accent/20",       label: "UTEC Solutions" },
-  "CSR":                { key: "csr",         color: "text-foreground", bg: "bg-jotofa-accent/10",  border: "border-jotofa-accent/20",  label: "CSR" },
-  "Innovation":         { key: "innovation",  color: "text-foreground", bg: "bg-jotofa-accent/10", border: "border-jotofa-accent/20",  label: "Innovation" },
-  "Partnerships":       { key: "group",       color: "text-foreground",     bg: "bg-jotofa-accent/10",   border: "border-jotofa-accent/20",   label: "Partnerships" },
+}
+
+/** Ordered list for the /news filter. Only categories that have stories are shown. */
+export const FILTER_CATEGORIES: NewsCategory[] = [
+  { key: "group", label: "Group Update" },
+  { key: "utec", label: "UTEC Solutions" },
+  { key: "cleaning", label: "Cleaning & Maids" },
+  { key: "staffing", label: "Staffing & Labour" },
+  { key: "csr", label: "CSR" },
+  { key: "innovation", label: "Innovation" },
+];
+
+const byKey = (key: string) => FILTER_CATEGORIES.find((c) => c.key === key)!;
+
+/** Backend category names (free text) mapped to a filter category, matched case-insensitively. */
+const CATEGORY_ALIASES: Record<string, NewsCategory> = {
+  "company news": byKey("group"),
+  "group update": byKey("group"),
+  "group": byKey("group"),
+  "partnerships": { key: "group", label: "Partnerships" },
+  "utec solutions": byKey("utec"),
+  "utec": byKey("utec"),
+  "technology": byKey("utec"),
+  "cleaning & maids": byKey("cleaning"),
+  "cleaning and maids": byKey("cleaning"),
+  "cleaning": byKey("cleaning"),
+  "staffing & labour": byKey("staffing"),
+  "staffing and labour": byKey("staffing"),
+  "staffing": byKey("staffing"),
+  "csr": byKey("csr"),
+  "innovation": byKey("innovation"),
 };
 
-export const DEFAULT_CATEGORY = { key: "group", color: "text-foreground", bg: "bg-jotofa-accent/10", border: "border-jotofa-accent/20", label: "Company News" };
+export function categoryFor(name: string | null | undefined): NewsCategory {
+  const clean = (name || "").trim();
+  if (!clean) return byKey("group");
+  const known = CATEGORY_ALIASES[clean.toLowerCase()];
+  if (known) return known;
+  const key = clean.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "group";
+  return { key, label: clean };
+}
 
-// ─── Helper functions ───
+/** Filter chips for a set of articles: "All", then each category that has at least one story. */
+export function filtersFor(articles: RawArticle[]): NewsCategory[] {
+  const present = new Map<string, string>();
+  for (const a of articles) if (!present.has(a.categoryKey)) present.set(a.categoryKey, a.category);
+  const ordered = FILTER_CATEGORIES.filter((c) => present.has(c.key));
+  const extra = [...present.entries()]
+    .filter(([key]) => !FILTER_CATEGORIES.some((c) => c.key === key))
+    .map(([key, label]) => ({ key, label }));
+  return [{ key: "all", label: "All" }, ...ordered, ...extra];
+}
+
+// --- Article shape used by the UI ---
 
 export interface RawArticle {
   id: string;
   slug: string;
   category: string;
   categoryKey: string;
-  categoryColor: string;
-  categoryBg: string;
-  categoryBorder: string;
   title: string;
   excerpt: string;
+  /** Full body from the news backend. Empty for demo articles. */
   content: string;
   author: string;
+  /** Human-readable date, e.g. "20 January 2026". */
   date: string;
+  /** ISO date for <time dateTime>, or null when unknown. */
+  publishedAt: string | null;
+  /** e.g. "3 min read"; empty when there is no body text. */
   readTime: string;
   image: string;
 }
 
 export function computeReadTime(content: string): string {
-  const words = content.trim().split(/\s+/).length;
-  const minutes = Math.max(1, Math.ceil(words / 200));
-  return `${minutes} MIN READ`;
+  const text = content.trim();
+  if (!text) return "";
+  const words = text.split(/\s+/).length;
+  return `${Math.max(1, Math.ceil(words / 200))} min read`;
 }
 
 export function formatDate(isoString: string | null | undefined): string {
-  if (!isoString) return "RECENTLY";
+  if (!isoString) return "";
   const d = new Date(isoString);
-  const month = d.toLocaleDateString("en-US", { month: "short" }).toUpperCase().replace(".", "");
-  return `${month} ${d.getDate()}, ${d.getFullYear()}`;
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-export function mapArticle(api: { id: string; title: string; slug: string; excerpt?: string | null; content: string; image?: string | null; author?: string; category?: string | null; published_at?: string | null }): RawArticle {
-  const catName = api.category || "Company News";
-  const cat = CATEGORY_MAP[catName] || DEFAULT_CATEGORY;
+export function mapArticle(api: {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  content: string;
+  image?: string | null;
+  author?: string;
+  category?: string | null;
+  published_at?: string | null;
+}): RawArticle {
+  const cat = categoryFor(api.category);
+  const content = stripHtml(api.content || "");
   return {
     id: api.id,
     slug: api.slug,
     category: cat.label,
     categoryKey: cat.key,
-    categoryColor: cat.color,
-    categoryBg: cat.bg,
-    categoryBorder: cat.border,
     title: api.title,
     excerpt: api.excerpt || "",
-    content: api.content || "",
-    author: api.author || "JOTOFA Group",
+    content,
+    author: api.author || "JOTOFA GROUP",
     date: formatDate(api.published_at),
-    readTime: computeReadTime(api.content || ""),
+    publishedAt: api.published_at ?? null,
+    readTime: computeReadTime(content),
     image: resolveImageUrl(api.image),
   };
 }
 
-// ─── Fallback articles when API has no data ───
+/** Plain text for the article body: tags removed, block ends kept as paragraph breaks. */
+function stripHtml(text: string): string {
+  if (!/<\/?[a-z][^>]*>/i.test(text)) return text;
+  return text
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Split body text into paragraphs on blank lines. */
+export function toParagraphs(content: string): string[] {
+  return content
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/** Remote (backend-hosted) images skip the Next optimizer, whose host allow-list does not cover the API. */
+export function isRemoteImage(src: string): boolean {
+  return /^https?:\/\//i.test(src);
+}
+
+// --- Demo articles, shown only while the news backend is offline or empty ---
+// They carry no body text, are marked noindex, and state only what the rest of
+// the site already says about the group and its subsidiaries.
+
+function demo(a: Omit<RawArticle, "content" | "readTime" | "category" | "date"> & { publishedAt: string }): RawArticle {
+  const cat = byKey(a.categoryKey);
+  return { ...a, category: cat.label, content: "", readTime: "", date: formatDate(a.publishedAt) };
+}
 
 export const FALLBACK_ARTICLES: RawArticle[] = [
-  {
-    id: "f-1", slug: "jotofa-expands-east-africa",
-    category: "Group Update", categoryKey: "group",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "JOTOFA GROUP Expands into East African Markets with Kenya and Uganda Operations",
-    excerpt: "Our regional growth strategy takes a major step forward with new offices in Nairobi and Kampala, strengthening cross-border ICT and professional services across the EAC.",
-    content: "", author: "JOTOFA Group", date: "MAR 15, 2026", readTime: "4 MIN READ", image: "/images/jotofa-hero-1.webp",
-  },
-  {
-    id: "f-2", slug: "utec-5g-rollout-dar",
-    category: "UTEC Solutions", categoryKey: "utec",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "UTEC Solutions Begins 5G Infrastructure Rollout in Dar es Salaam",
-    excerpt: "A landmark telecommunications project bringing next-generation connectivity to Tanzania's commercial capital, starting with the Kariakoo and CBD districts.",
-    content: "", author: "UTEC Solutions", date: "FEB 28, 2026", readTime: "3 MIN READ", image: "/images/utec.webp",
-  },
-  {
-    id: "f-3", slug: "csr-tree-planting-2026",
-    category: "CSR", categoryKey: "csr",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "5,000 Trees Planted: JOTOFA's Green Tanzania Initiative Doubles Impact",
-    excerpt: "Our environmental stewardship program reaches a new milestone with reforestation projects across Morogoro, Iringa, and Mbeya regions - doubling last year's target.",
-    content: "", author: "JOTOFA Group", date: "JAN 20, 2026", readTime: "2 MIN READ", image: "/images/jotofa-hero-2.webp",
-  },
-  {
-    id: "f-5", slug: "staffing-youth-program",
-    category: "Innovation", categoryKey: "innovation",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "Staffing & Labour Launches Youth Employment Initiative Across Five Regions",
-    excerpt: "A new program connecting 500 young Tanzanians with vocational training and job placements in hospitality, manufacturing, and agriculture over the next 18 months.",
-    content: "", author: "Staffing & Labour", date: "OCT 25, 2025", readTime: "4 MIN READ", image: "/images/staffing.webp",
-  },
-  {
-    id: "f-6", slug: "utec-cloud-partnership",
-    category: "UTEC Solutions", categoryKey: "utec",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "UTEC Partners with Global Cloud Provider to Launch Tanzania's First Sovereign Cloud",
-    excerpt: "A strategic partnership bringing localized cloud infrastructure to Tanzanian businesses and government agencies, ensuring data sovereignty and regulatory compliance.",
-    content: "", author: "UTEC Solutions", date: "SEP 14, 2025", readTime: "5 MIN READ", image: "/images/utec.webp",
-  },
-  {
-    id: "f-7", slug: "cleaning-hospital-contracts",
-    category: "Group Update", categoryKey: "group",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "Cleaning & Maids Wins Three Major Hospital Sanitization Contracts",
-    excerpt: "Our cleaning division secures contracts with Muhimbili National Hospital, Aga Khan Hospital, and Kilimanjaro Christian Medical Centre for specialized healthcare-grade sanitization.",
-    content: "", author: "JOTOFA Group", date: "AUG 3, 2025", readTime: "3 MIN READ", image: "/images/cleaning.webp",
-  },
-  {
-    id: "f-9", slug: "csr-digital-literacy",
-    category: "CSR", categoryKey: "csr",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "JOTOFA Digital Literacy Program Reaches 10,000 Rural Students",
-    excerpt: "Our flagship education initiative expands to 50 schools across rural Tanzania, providing tablets, internet access, and teacher training in digital skills.",
-    content: "", author: "JOTOFA Group", date: "JUN 5, 2025", readTime: "4 MIN READ", image: "/images/jotofa-hero-3.webp",
-  },
-  {
-    id: "f-10", slug: "staffing-construction-boom",
-    category: "Innovation", categoryKey: "innovation",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "Staffing Division Supplies 800+ Workers for Tanzania's Infrastructure Boom",
-    excerpt: "Supporting major construction projects including the Standard Gauge Railway and Julius Nyerere Hydropower Station with skilled and semi-skilled labour.",
-    content: "", author: "Staffing & Labour", date: "MAY 22, 2025", readTime: "2 MIN READ", image: "/images/staffing.webp",
-  },
-  {
-    id: "f-11", slug: "group-annual-report-2025",
-    category: "Group Update", categoryKey: "group",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "JOTOFA GROUP Reports 35% Revenue Growth in 2025 Annual Results",
-    excerpt: "The group's diversified portfolio drives record performance with ICT and staffing divisions leading growth, while cleaning expands market share across Tanzania.",
-    content: "", author: "JOTOFA Group", date: "MAR 1, 2025", readTime: "5 MIN READ", image: "/images/jotofa-hero-1.webp",
-  },
-  {
-    id: "f-13", slug: "group-annual-report-2024",
-    category: "Group Update", categoryKey: "group",
-    categoryColor: "text-foreground", categoryBg: "bg-jotofa-accent/10", categoryBorder: "border-jotofa-accent/20",
-    title: "JOTOFA GROUP Reports Strong Performance in 2024 Annual Results",
-    excerpt: "The group's diversified portfolio continues to deliver strong results across all three subsidiaries, with significant growth in ICT and staffing segments.",
-    content: "", author: "JOTOFA Group", date: "JAN 15, 2025", readTime: "5 MIN READ", image: "/images/jotofa-hero-1.webp",
-  },
+  demo({
+    id: "f-2",
+    slug: "utec-radios-security-ict-solar",
+    categoryKey: "utec",
+    title: "UTEC Solutions: Two-Way Radios, Security Systems, ICT and Solar",
+    excerpt:
+      "UTEC Solutions supplies two-way radios, sells and installs security systems, and delivers general ICT and solar solutions for organisations in Tanzania.",
+    author: "UTEC Solutions",
+    publishedAt: "2026-02-28",
+    image: "/images/showcase/utec-installations.jpg",
+  }),
+  demo({
+    id: "f-3",
+    slug: "csr-tree-planting-2026",
+    categoryKey: "csr",
+    title: "Tree Planting and Reforestation Drives",
+    excerpt:
+      "Tree planting and reforestation drives are part of JOTOFA GROUP's environmental programme, alongside sustainable waste management and greener day-to-day operations.",
+    author: "JOTOFA GROUP",
+    publishedAt: "2026-01-20",
+    image: "/images/jotofa-hero-1.jpeg",
+  }),
+  demo({
+    id: "f-7",
+    slug: "cleaning-specialized-sanitization",
+    categoryKey: "cleaning",
+    title: "Specialized Sanitization for Healthcare and Food-Service Environments",
+    excerpt:
+      "Alongside commercial, residential and industrial cleaning, Cleaning & Maids provides hospital-grade sanitization and disinfection for healthcare and food-service environments.",
+    author: "Cleaning & Maids",
+    publishedAt: "2025-08-03",
+    image: "/images/showcase/cleaning-commercial.jpg",
+  }),
+  demo({
+    id: "f-9",
+    slug: "csr-digital-literacy",
+    categoryKey: "csr",
+    title: "Digital Literacy Workshops in Rural Areas",
+    excerpt:
+      "As part of its education work, JOTOFA GROUP supports digital literacy workshops in rural areas and partnerships with local schools and universities.",
+    author: "JOTOFA GROUP",
+    publishedAt: "2025-06-05",
+    image: "/images/news/team-office.jpg",
+  }),
+  demo({
+    id: "f-10",
+    slug: "staffing-skilled-labour-supply",
+    categoryKey: "staffing",
+    title: "Skilled and Semi-Skilled Labour for Industries Across Tanzania",
+    excerpt:
+      "Staffing & Labour supplies skilled and semi-skilled workers and handles recruitment and workforce management for clients across Tanzania.",
+    author: "Staffing & Labour",
+    publishedAt: "2025-05-22",
+    image: "/images/showcase/staffing-recruitment.jpg",
+  }),
+  demo({
+    id: "f-11",
+    slug: "jotofa-group-three-subsidiaries",
+    categoryKey: "group",
+    title: "JOTOFA GROUP: Three Subsidiaries, One Group",
+    excerpt:
+      "Founded in 2015, JOTOFA GROUP brings together UTEC Solutions, Cleaning & Maids and Staffing & Labour, with more than 500 employees and over 10,000 clients served in Tanzania.",
+    author: "JOTOFA GROUP",
+    publishedAt: "2025-03-01",
+    image: "/images/news/office-reception.jpg",
+  }),
 ];
-
-export const FILTER_CATEGORIES = [
-  { id: "all", label: "All" },
-  { id: "group", label: "Group Update" },
-  { id: "utec", label: "UTEC Solutions" },
-  { id: "csr", label: "CSR" },
-  { id: "innovation", label: "Innovation" },
-];
-
-// ─── Tags per category (for detail page sidebar) ───
-export const categoryTags: Record<string, string[]> = {
-  group: ["Corporate Strategy", "East Africa", "Growth", "Holding Company", "Diversified Portfolio"],
-  utec: ["ICT", "Smart City", "5G", "Telecommunications", "Digital Infrastructure"],
-  csr: ["Sustainability", "Reforestation", "Community Impact", "Environmental", "Green Initiative"],
-  innovation: ["Digital Transformation", "Technology", "AI & ML", "Cloud", "Innovation"],
-};

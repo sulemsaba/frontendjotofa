@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
+import { loadNews } from "@/lib/news-data";
 import { News } from "@/components/news";
 
 export const metadata: Metadata = pageMetadata({
@@ -9,10 +10,15 @@ export const metadata: Metadata = pageMetadata({
   path: "/news",
 });
 
-export default function NewsPage() {
+// Re-check the news backend every 5 minutes so new stories appear without a redeploy.
+export const revalidate = 300;
+
+export default async function NewsPage() {
+  // Same source as /news/[slug]: the news backend, or the demo set while it is offline.
+  const { articles } = await loadNews();
   return (
     <div className="flex-1 pt-14 sm:pt-16">
-      <News />
+      <News articles={articles} />
     </div>
   );
 }
