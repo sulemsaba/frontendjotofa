@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { StaffingPage } from "@/components/pages/staffing";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Staffing & Labour Supply in Tanzania",
+  title: "Staffing & Labour: Recruitment and Labour Supply",
   description:
     "JOTOFA Staffing & Labour offers recruitment, labour outsourcing, payroll management, training, HR consulting and executive search for businesses in Tanzania.",
   path: "/staffing",

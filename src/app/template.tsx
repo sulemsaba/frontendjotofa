@@ -1,34 +1,18 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
-
 /* ──────────────────────────────────────────────────────────────────────────
-   Template - wraps every route's content.
+   Template - wraps every route's content and remounts on each navigation.
 
-   Unlike a layout (which persists across navigations), a template REMOUNTS
-   on each route change. We keep the transition extremely short (0.15s) and
-   only fade opacity (no vertical movement) so the swap feels instant - the
-   new page appears in place rather than "rising in", which avoids the
-   perception of slow re-rendering on every nav click.
-
-   Honors prefers-reduced-motion: skips the fade entirely for users who
-   request reduced motion (WCAG 2.3.3).
+   The page fades in over 150ms with a pure CSS animation (keyframes
+   `fadeInFast` in globals.css). It used to be a framer-motion fade whose
+   server HTML was `opacity:0`, so every page stayed invisible until the
+   JavaScript bundle had downloaded and hydrated - a blank screen on slow
+   phones. CSS runs on first paint, needs no JavaScript, and is skipped for
+   users who prefer reduced motion.
    ────────────────────────────────────────────────────────────────────────── */
 
 export default function Template({ children }: { children: React.ReactNode }) {
-  const prefersReducedMotion = useReducedMotion();
-
-  if (prefersReducedMotion) {
-    return <>{children}</>;
-  }
-
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.15, ease: "easeOut" }}
-    >
+    <div className="animate-[fadeInFast_150ms_ease-out] motion-reduce:animate-none">
       {children}
-    </motion.div>
+    </div>
   );
 }

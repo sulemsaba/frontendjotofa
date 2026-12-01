@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { CleaningPage } from "@/components/pages/cleaning";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Professional Cleaning Services in Tanzania",
+  title: "Cleaning & Maids: Cleaning Services in Tanzania",
   description:
     "JOTOFA Cleaning & Maids delivers commercial, residential and industrial cleaning, specialized sanitization, staffed housekeeping and post-construction cleanup.",
   path: "/cleaning",
