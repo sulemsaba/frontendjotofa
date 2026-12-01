@@ -1,437 +1,271 @@
-"use client";
-
-import { useState, useEffect, useRef } from "react";
-import { motion, useInView, animate } from "framer-motion";
-import {
-  Building2,
-  Users,
-  Globe2,
-  Award,
-  Monitor,
-  Sparkles,
-  ArrowRight,
-} from "lucide-react";
-import {
-  ScrollReveal,
-  StaggerContainer,
-  StaggerItem,
-} from "@/components/scroll-reveal";
+import Image from "next/image";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { PageId, PageLink } from "@/lib/page-context";
 import { storeProductsPageUrl } from "@/lib/store-config";
-import { SubsidiaryShowcase, Slide } from "../subsidiaries";
-import { EcosystemShowcase } from "@/components/ecosystem-showcase";
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Accent color tokens - each subsidiary has its own brand accent used for
-   sector badges, service check icons, and hover/border states.
-   Static class strings so Tailwind can statically extract them.
+   "Our Businesses" - the holding-company directory.
+
+   Layout (top to bottom):
+     1. Hero          headline + one-paragraph intro
+     2. Subsidiaries  one image-led row per subsidiary (photo on alternating
+                      sides): name, what it does, its service lines, a link
+                      to its own page and, for UTEC, the online store
+     3. Group facts   the group's figures as plain typography on navy
+     4. Contact CTA
+
+   This page deliberately does NOT reuse the home page's scroll showcase: the
+   home page tells the story, this page is the reference directory.
+   Server component: no client JavaScript beyond PageLink.
    ────────────────────────────────────────────────────────────────────────── */
-const accentClasses: Record<
-  string,
-  { bg: string; text: string; border: string; hoverBorder: string; hoverBg: string }
-> = {
-  jotofa: {
-    bg: "bg-jotofa-accent/10",
-    text: "text-jotofa-accent",
-    border: "border-jotofa-accent/20",
-    hoverBorder: "hover:border-jotofa-accent/40",
-    hoverBg: "hover:bg-jotofa-accent/[0.06]",
-  },
-};
 
-/* ──────────────────────────────────────────────────────────────────────────
-   "Our Businesses" - premium holding-company directory page.
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-   Layout (top → bottom):
-     1. Hero banner      bold headline "Diversified Expertise. Shared Values."
-     2. Split sections   5 full-width split-screen sections, one per subsidiary.
-                         Each section alternates image left / right and contains:
-                         • full-bleed photograph with navy brand overlay
-                         • giant watermark index number (01-05)
-                         • company logo tile
-                         • tagline pill + sector badges
-                         • concise two-sentence value proposition
-                         • 2-column services grid
-                         • high-contrast primary CTA - "Visit Website"
-                           (UTEC store) or "Explore Entity" (internal route)
-     3. Group impact     massive aggregate data counters band (5+ Subsidiaries,
-                         500+ Employees, 10,000+ Clients, 10+ Years) with
-                         scroll-triggered count-up animation
-     4. Footer           already global; CTA band at top captures investor /
-                         partner / job-seeker inquiries
-
-   Brand palette ONLY: JOTOFA navy + teal. Theme-aware (light + dark).
-   ────────────────────────────────────────────────────────────────────────── */
+const primaryButton = `inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-jotofa-navy text-white dark:bg-white dark:text-jotofa-navy text-sm font-semibold transition-colors duration-150 hover:bg-jotofa-navy-deep dark:hover:bg-white/90 cursor-pointer ${focusRing}`;
 
 interface Business {
   id: PageId;
-  /** "01" - "05"   used as the big watermark number */
-  index: string;
   name: string;
-  /** Short sector tagline, e.g. "ICT & Telecommunications" */
-  tagline: string;
-  /** Small UI sector badges */
-  sectors: string[];
-  /** Service line-items shown in the 2-col grid */
-  services: string[];
-  /** Concise two-sentence value proposition */
   description: string;
-  icon: React.ComponentType<{ className?: string }>;
-  /** Full-bleed photograph for the split-section image side */
+  services: string[];
   image: string;
-  /** Real logo   if absent, falls back to a styled monogram mark */
-  logoSrc?: string;
-  /** 2-letter monogram used when no real logo asset exists */
-  logoMark: string;
-  /** Outbound link (UTEC store). If absent, only the internal CTA shows */
-  website?: { label: string; url: string };
-  /** Per-subsidiary accent color used for badges, checks, and hover states */
-  accent: "jotofa";
+  imageAlt: string;
+  /** Only subsidiaries that have a real logo asset get a logo plate. */
+  logo?: { src: string; width: number; height: number };
+  store?: { label: string; url: string };
 }
 
 const businesses: Business[] = [
   {
     id: "utec",
-    index: "01",
     name: "UTEC Solutions",
-    tagline: "ICT & Telecommunications",
-    sectors: ["ICT", "Telecom", "Cloud"],
-    services: [
-      "Network Infrastructure",
-      "Cloud Solutions",
-      "Cybersecurity",
-      "Software Development",
-      "Telecom Services",
-    ],
     description:
-      "Cutting-edge ICT infrastructure, telecommunications, and digital transformation services connecting businesses and communities across Tanzania.",
-    icon: Monitor,
+      "Two-way radios, security system installation and sales, general ICT and solar power for businesses across Tanzania.",
+    services: [
+      "Two-way radios",
+      "Security system installation",
+      "Security equipment sales",
+      "IT & ICT solutions",
+      "Solar power systems",
+    ],
     image: "/images/subsidiaries/utec.jpg",
-    logoSrc: "/images/utec-logo.png",
-    logoMark: "UT",
-    website: { label: "Visit Website", url: storeProductsPageUrl() },
-    accent: "jotofa",
+    imageAlt: "A technician walking through a server room",
+    logo: { src: "/images/utec-logo.png", width: 480, height: 270 },
+    store: { label: "Visit the UTEC online store", url: storeProductsPageUrl() },
   },
   {
     id: "cleaning",
-    index: "02",
     name: "Cleaning & Maids",
-    tagline: "Professional Cleaning",
-    sectors: ["Facilities", "Hygiene", "Maintenance"],
-    services: [
-      "Commercial Cleaning",
-      "Residential Services",
-      "Industrial Cleaning",
-      "Specialized Sanitization",
-      "Staffed Housekeeping",
-    ],
     description:
       "Premium cleaning and housekeeping for commercial, residential, and industrial spaces. We deliver hygiene and pristine environments through trained, supervised crews.",
-    icon: Sparkles,
+    services: [
+      "Commercial cleaning",
+      "Residential services",
+      "Industrial cleaning",
+      "Specialized sanitization",
+      "Staffed housekeeping",
+    ],
     image: "/images/subsidiaries/cleaning.jpg",
-    logoMark: "JM",
-    accent: "jotofa",
+    imageAlt: "Two cleaners wiping down desks and windows in an office",
   },
   {
     id: "staffing",
-    index: "03",
     name: "Staffing & Labour",
-    tagline: "Workforce Solutions",
-    sectors: ["Recruitment", "HR", "Workforce"],
-    services: [
-      "Recruitment Services",
-      "Labour Outsourcing",
-      "Payroll Management",
-      "Training & Development",
-      "HR Consulting",
-    ],
     description:
       "Connecting talent with opportunity - skilled and semi-skilled labour supply, recruitment, and workforce management for industries across Tanzania.",
-    icon: Users,
+    services: [
+      "Recruitment services",
+      "Labour outsourcing",
+      "Payroll management",
+      "Training & development",
+      "HR consulting",
+    ],
     image: "/images/subsidiaries/staffing.jpg",
-    logoMark: "JT",
-    accent: "jotofa",
+    imageAlt: "A candidate shaking hands with an interviewer",
   },
 ];
 
-/* ──────────────────────────────────────────────────────────────────────────
-   Counter - scroll-triggered count-up animation.
-   Animates from 0 → target the first time it scrolls into view.
-   ────────────────────────────────────────────────────────────────────────── */
-function Counter({
-  to,
-  suffix = "",
-  duration = 2,
-}: {
-  to: number;
-  suffix?: string;
-  duration?: number;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-  const [val, setVal] = useState(0);
-
-  useEffect(() => {
-    if (!inView) return;
-    const controls = animate(0, to, {
-      duration,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate: (v) => setVal(Math.round(v)),
-    });
-    return () => controls.stop();
-  }, [inView, to, duration]);
-
-  return (
-    <span ref={ref}>
-      {val.toLocaleString()}
-      {suffix}
-    </span>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
-   1. HERO BANNER
-   ────────────────────────────────────────────────────────────────────────── */
+/* ─── 1. Hero ─── */
 function BusinessesHero() {
   return (
-    <section className="relative overflow-hidden bg-background dark:bg-jotofa-navy-mid py-24 sm:py-32">
-      {/* Decorative top accent bar */}
-      <div aria-hidden className="absolute top-0 left-0 right-0 z-[1] h-[3px] bg-gradient-to-r from-transparent via-jotofa-accent/70 to-transparent" />
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <ScrollReveal className="text-center max-w-4xl mx-auto">
-          {/* Bold headline - "Diversified Expertise. Shared Values." */}
-          <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-jotofa-navy dark:text-white leading-[1.05] mb-6">
-            Diversified Expertise.
-            <br />
-            Shared Values.
+    <section className="bg-background pt-16 sm:pt-24 pb-12 sm:pb-16">
+      <div className="mx-auto max-w-7xl px-6 sm:px-6 lg:px-8">
+        <div className="max-w-3xl">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-jotofa-navy dark:text-white leading-[1.08] mb-6 text-balance">
+            Diversified Expertise. Shared Values.
           </h1>
-
-          {/* Mission subtitle */}
-          <p className="mx-auto max-w-2xl text-base sm:text-lg text-jotofa-text-secondary dark:text-white/75 leading-relaxed mb-10">
-            JOTOFA Group unites three specialized subsidiaries under one
+          <p className="max-w-2xl text-base sm:text-lg text-jotofa-text-secondary dark:text-white/75 leading-relaxed">
+            JOTOFA GROUP unites three specialized subsidiaries under one
             corporate umbrella - each an independent leader in its sector, all
             bound by the same commitment to quality, integrity, and lasting
-            impact across Tanzania and East Africa.
+            impact across Tanzania.
           </p>
-
-          {/* Mini stats bar */}
-          <div className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-muted/80 dark:bg-white/5 backdrop-blur border border-border text-sm">
-            <span className="font-semibold text-foreground dark:text-white">
-              3 Subsidiaries
-            </span>
-            <span className="text-muted-foreground" aria-hidden>·</span>
-            <span className="font-semibold text-foreground dark:text-white">
-              3 Sectors
-            </span>
-            <span className="text-muted-foreground" aria-hidden>·</span>
-            <span className="font-semibold text-foreground dark:text-white">
-              1 Vision
-            </span>
-          </div>
-        </ScrollReveal>
+        </div>
       </div>
-
-      {/* Smooth fade into the directory below */}
-      <div
-        aria-hidden
-        className="absolute bottom-0 left-0 w-full h-20 bg-gradient-to-b from-transparent to-background pointer-events-none"
-      />
     </section>
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
-   2. BUSINESS CARDS - reuse the same SubsidiaryShowcase component as the
-      home page so every subsidiary card looks identical across the site.
-    ────────────────────────────────────────────────────────────────────────── */
-function SplitSections() {
-
+/* ─── 2. One image-led row per subsidiary ─── */
+function BusinessRow({ business, reversed }: { business: Business; reversed: boolean }) {
+  const headingId = `business-${business.id}`;
   return (
-    <section className="relative">
-      {/* Section header */}
-      <ScrollReveal className="text-center py-20 sm:py-24">
-        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground mb-4">
-          Our Subsidiaries
-        </h2>
-        <p className="mx-auto max-w-2xl text-muted-foreground text-lg">
-          Three independent entities. Three areas of expertise. One shared
-          standard of excellence.
+    <article
+      aria-labelledby={headingId}
+      className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center py-12 sm:py-16 border-t border-jotofa-navy/10 dark:border-white/10"
+    >
+      <div className={reversed ? "lg:order-2" : ""}>
+        <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-jotofa-navy/10 dark:border-white/10 bg-jotofa-navy/5">
+          <Image
+            src={business.image}
+            alt={business.imageAlt}
+            fill
+            sizes="(min-width: 1280px) 600px, (min-width: 1024px) 48vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+      </div>
+
+      <div className={reversed ? "lg:order-1" : ""}>
+        <div className="flex items-center gap-4 mb-4">
+          {business.logo && (
+            <span className="flex-shrink-0 inline-flex items-center justify-center h-14 w-20 rounded-xl bg-white border border-jotofa-navy/10 px-2">
+              <Image
+                src={business.logo.src}
+                alt={`${business.name} logo`}
+                width={business.logo.width}
+                height={business.logo.height}
+                className="h-auto w-full object-contain"
+              />
+            </span>
+          )}
+          <h2
+            id={headingId}
+            className="text-3xl sm:text-4xl font-semibold tracking-tight text-jotofa-navy dark:text-white leading-tight"
+          >
+            {business.name}
+          </h2>
+        </div>
+
+        <p className="text-base text-jotofa-text-secondary dark:text-white/75 leading-relaxed max-w-xl mb-6">
+          {business.description}
         </p>
-      </ScrollReveal>
 
-      <div>
-        {businesses.map((business) => {
-          const slides: Slide[] = business.services.map((service) => ({
-            src: business.image,
-            title: service,
-            caption: "",
-            tab: service,
-            heading: service,
-            description: business.description,
-            benefits: [],
-          }));
+        <ul className="max-w-xl mb-8 border-b border-jotofa-navy/10 dark:border-white/10">
+          {business.services.map((service) => (
+            <li
+              key={service}
+              className="py-3 border-t border-jotofa-navy/10 dark:border-white/10 text-[15px] font-medium text-jotofa-navy dark:text-white/90"
+            >
+              {service}
+            </li>
+          ))}
+        </ul>
 
-          return (
-            <SubsidiaryShowcase
-              key={business.id}
-              logo={business.logoSrc ?? ""}
-              logoAlt={business.name}
-              headerTitle={business.name}
-              headerSubtitle={business.description}
-              slides={slides}
-              explorePage={business.id}
-            />
-          );
-        })}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <PageLink page={business.id} className={primaryButton}>
+            Explore {business.name}
+            <ArrowRight className="w-4 h-4" aria-hidden />
+          </PageLink>
+          {business.store && (
+            <a
+              href={business.store.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-jotofa-navy dark:text-white underline-offset-4 hover:underline ${focusRing}`}
+            >
+              {business.store.label}
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Subsidiaries() {
+  return (
+    <section aria-label="Our subsidiaries" className="bg-background pb-8 sm:pb-12">
+      <div className="mx-auto max-w-7xl px-6 sm:px-6 lg:px-8">
+        {businesses.map((business, i) => (
+          <BusinessRow key={business.id} business={business} reversed={i % 2 === 1} />
+        ))}
       </div>
     </section>
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
-    3. GROUP IMPACT - massive aggregate data counters band
-    ────────────────────────────────────────────────────────────────────────── */
-interface ImpactStat {
-  icon: React.ComponentType<{ className?: string }>;
-  value: number;
-  suffix: string;
-  label: string;
-  descriptor: string;
-}
-
-const impactStats: ImpactStat[] = [
-  {
-    icon: Building2,
-    value: 3,
-    suffix: "",
-    label: "Subsidiaries",
-    descriptor: "Across three specialized sectors",
-  },
-  {
-    icon: Users,
-    value: 500,
-    suffix: "+",
-    label: "Employees",
-    descriptor: "Skilled professionals across Tanzania",
-  },
-  {
-    icon: Globe2,
-    value: 10000,
-    suffix: "+",
-    label: "Clients Served",
-    descriptor: "Businesses and households in Tanzania",
-  },
-  {
-    icon: Award,
-    value: 10,
-    suffix: "+",
-    label: "Years of Impact",
-    descriptor: "Serving Tanzania since 2015",
-  },
+/* ─── 3. Group facts ─── */
+const groupFacts: { value: string; label: string; detail: string }[] = [
+  { value: "3", label: "Subsidiaries", detail: "Across three specialized sectors" },
+  { value: "500+", label: "Employees", detail: "Skilled professionals across Tanzania" },
+  { value: "10,000+", label: "Clients served", detail: "Businesses and households in Tanzania" },
+  { value: "10+", label: "Years of impact", detail: "Serving Tanzania since 2015" },
 ];
 
-function GroupImpact() {
+function GroupFacts() {
   return (
-    <section className="relative overflow-hidden bg-jotofa-navy dark:bg-jotofa-navy-deep py-20 sm:py-28">
-      {/* Background decoration */}
-      <div aria-hidden className="absolute inset-0  opacity-20" />
-      <div
-        aria-hidden
-        className="absolute top-0 right-0 w-[600px] h-[600px] bg-jotofa-accent/10 rounded-full blur-[160px] pointer-events-none"
-      />
-      <div
-        aria-hidden
-        className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-jotofa-accent/5 rounded-full blur-[140px] pointer-events-none"
-      />
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <ScrollReveal className="text-center mb-14 sm:mb-16">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4">
-            The Scale of{" "}
-            JOTOFA Group
+    <section className="bg-jotofa-navy dark:bg-jotofa-navy-deep text-white py-16 sm:py-24">
+      <div className="mx-auto max-w-7xl px-6 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mb-12 sm:mb-14">
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-4">
+            The Scale of JOTOFA GROUP
           </h2>
-          <p className="mx-auto max-w-2xl text-white/70 text-lg">
-            Three subsidiaries working as one - the aggregate reach of our
-            combined operations across Tanzania and East Africa.
+          <p className="text-white/80 text-lg leading-relaxed">
+            Three subsidiaries working as one - the combined reach of our
+            operations across Tanzania.
           </p>
-        </ScrollReveal>
+        </div>
 
-        {/* Stats grid */}
-        <StaggerContainer
-          className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8"
-          staggerDelay={0.1}
-        >
-          {impactStats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <StaggerItem key={stat.label}>
-                <div className="relative h-full text-center px-4 py-8 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-sm hover:bg-white/[0.07] hover:border-jotofa-accent/30 transition-all duration-300">
-                  {/* Icon */}
-                  <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-jotofa-accent/15 text-jotofa-accent mb-4">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  {/* Big number - count-up animation */}
-                  <div className="text-4xl sm:text-5xl font-bold text-white tracking-tight mb-2 tabular-nums">
-                    <Counter to={stat.value} suffix={stat.suffix} />
-                  </div>
-                  {/* Label */}
-                  <div className="text-base font-semibold text-white mb-1">
-                    {stat.label}
-                  </div>
-                  {/* Descriptor */}
-                  <div className="text-xs text-white/55 leading-relaxed">
-                    {stat.descriptor}
-                  </div>
-                </div>
-              </StaggerItem>
-            );
-          })}
-        </StaggerContainer>
+        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-y-10">
+          {groupFacts.map((fact, i) => (
+            <li
+              key={fact.label}
+              className={`pt-8 pr-4 border-t border-white/15 ${i % 2 === 1 ? "pl-4 sm:pl-6 border-l" : ""} ${
+                i >= 1 ? "lg:pl-6 lg:border-l" : ""
+              }`}
+            >
+              <p className="text-4xl sm:text-5xl font-semibold tracking-tight tabular-nums mb-2">{fact.value}</p>
+              <p className="text-base font-semibold mb-1">{fact.label}</p>
+              <p className="text-sm text-white/75 leading-relaxed">{fact.detail}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
-   4. CONTACT CTA - closing call-to-action band that routes visitors to the
-      contact page. Reinforces the group's cross-sector value proposition.
-   ────────────────────────────────────────────────────────────────────────── */
+/* ─── 4. Contact CTA ─── */
 function ContactCTA() {
   return (
-    <section className="section-py border-t border-border">
-      <div className="container text-center">
-        <h2 className="h2 text-foreground mb-4 max-w-2xl mx-auto">
-          Interested in our services?{" "}
-          Let&rsquo;s talk.
+    <section className="bg-background py-16 sm:py-24">
+      <div className="mx-auto max-w-7xl px-6 sm:px-6 lg:px-8 text-center">
+        <h2 className="h2 text-jotofa-navy dark:text-white mb-4 max-w-2xl mx-auto text-balance">
+          Interested in our services? Let&rsquo;s talk.
         </h2>
-        <p className="lead mb-8 max-w-xl mx-auto">
-          From ICT and telecom to cleaning and staffing - JOTOFA Group
+        <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75 mb-8 max-w-xl mx-auto">
+          From ICT and telecom to cleaning and staffing - JOTOFA GROUP
           delivers excellence under one trusted roof.
         </p>
-        <PageLink
-          page="contact"
-          className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-jotofa-accent text-jotofa-navy font-semibold text-sm hover:bg-jotofa-accent-dark transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent focus-visible:ring-offset-2"
-        >
-          Contact JOTOFA Group
-          <ArrowRight className="w-4 h-4" />
+        <PageLink page="contact" className={primaryButton}>
+          Contact JOTOFA GROUP
+          <ArrowRight className="w-4 h-4" aria-hidden />
         </PageLink>
       </div>
     </section>
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
-   Page - composes Hero + Split Sections + Group Impact + Contact CTA.
-   (Footer is rendered globally by the page shell.)
-   ────────────────────────────────────────────────────────────────────────── */
 export function BusinessesPage() {
   return (
     <>
       <BusinessesHero />
-      <EcosystemShowcase />
-      <GroupImpact />
+      <Subsidiaries />
+      <GroupFacts />
       <ContactCTA />
     </>
   );

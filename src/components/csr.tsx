@@ -1,13 +1,14 @@
-"use client";
-
-import { GraduationCap, Heart, TreePine, ArrowUpRight } from "lucide-react";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "./scroll-reveal";
 import { TestimonialSlider } from "./testimonial-slider";
 import { csrTestimonials } from "@/lib/testimonials-data";
 
+/* ──────────────────────────────────────────────────────────────────────────
+   CSR page - three focus areas as editorial columns (hairline rules, no icon
+   tiles), the group's statement, then community testimonials.
+   Heading outline: h1 page title > h2 section > h3 focus area.
+   ────────────────────────────────────────────────────────────────────────── */
+
 const csrPillars = [
   {
-    icon: GraduationCap,
     title: "Education",
     description:
       "Investing in the future by supporting schools, scholarships, digital literacy programs, and vocational training that empower the next generation of Tanzanian leaders.",
@@ -17,14 +18,9 @@ const csrPillars = [
       "Partnerships with local schools and universities",
       "Vocational training and skill development",
     ],
-    accent: "text-jotofa-accent",
-    bg: "bg-jotofa-accent/10",
-    border: "border-jotofa-accent/20",
-    glow: "from-jotofa-accent/10",
-    stat: { value: "500+", label: "Students Supported" },
+    stat: { value: "500+", label: "Students supported" },
   },
   {
-    icon: Heart,
     title: "Health",
     description:
       "Contributing to healthier communities through healthcare access initiatives, wellness programs, and partnerships with health organizations across the regions we serve.",
@@ -34,14 +30,9 @@ const csrPillars = [
       "Employee wellness initiatives",
       "Health awareness campaigns",
     ],
-    accent: "text-jotofa-accent",
-    bg: "bg-jotofa-accent/10",
-    border: "border-jotofa-accent/20",
-    glow: "from-jotofa-accent/10",
-    stat: { value: "12", label: "Communities Reached" },
+    stat: { value: "12", label: "Communities reached" },
   },
   {
-    icon: TreePine,
     title: "Environment",
     description:
       "Championing environmental stewardship through sustainable business practices, green initiatives, and community-driven conservation efforts that protect Tanzania's natural heritage.",
@@ -51,130 +42,87 @@ const csrPillars = [
       "Green office and operations initiatives",
       "Environmental awareness education",
     ],
-    accent: "text-jotofa-accent",
-    bg: "bg-jotofa-accent/10",
-    border: "border-jotofa-accent/20",
-    glow: "from-jotofa-accent/10",
-    stat: { value: "2,000+", label: "Trees Planted" },
+    stat: { value: "2,000+", label: "Trees planted" },
   },
 ];
 
 export function CSR() {
   return (
     <>
-    <section className="relative py-24 sm:py-32 min-h-screen">
-      {/* Background */}
-      <div className="absolute inset-0 bg-background" />
+      <section className="bg-background pt-16 sm:pt-24 pb-16 sm:pb-24">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+          {/* Page header */}
+          <div className="max-w-3xl mb-16 sm:mb-20">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-jotofa-navy dark:text-white leading-[1.08] mb-5 text-balance">
+              Corporate Social Responsibility
+            </h1>
+            <p className="max-w-2xl text-base sm:text-lg leading-relaxed text-jotofa-text-secondary dark:text-white/75">
+              We believe that true success is measured not just in profits, but in
+              the positive impact we create for our communities and environment.
+            </p>
+          </div>
 
-      {/* Decorative elements */}
-      <div className="absolute top-1/4 left-0 w-96 h-96 bg-jotofa-accent/5 rounded-full blur-[120px]" />
-      <div className="absolute bottom-1/4 right-0 w-80 h-80 bg-jotofa-accent/5 rounded-full blur-[100px]" />
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section header */}
-        <ScrollReveal className="text-center mb-16">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground mb-4">
-            Corporate Social{" "}
-            Responsibility
-          </h1>
-          <p className="mx-auto max-w-2xl text-muted-foreground text-lg">
-            We believe that true success is measured not just in profits, but in
-            the positive impact we create for our communities and environment.
-          </p>
-        </ScrollReveal>
-
-        {/* CSR Pillars */}
-        <StaggerContainer className="grid md:grid-cols-3 gap-6 lg:gap-8" staggerDelay={0.15}>
-          {csrPillars.map((pillar) => (
-            <StaggerItem key={pillar.title}>
-              <div
-                className={`group relative h-full rounded-2xl border ${pillar.border} bg-card overflow-hidden transition-all duration-500 hover:bg-secondary hover:border-opacity-50`}
-              >
-                {/* Top gradient glow */}
-                <div
-                  className={`absolute top-0 left-0 right-0 h-32 bg-gradient-to-b ${pillar.glow} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500`}
-                />
-
-                <div className="relative z-10 p-6 sm:p-8">
-                  {/* Icon & Title */}
-                  <div className="flex items-start justify-between mb-6">
-                    <div
-                      className={`inline-flex items-center justify-center w-14 h-14 rounded-2xl ${pillar.bg}`}
+          {/* Focus areas */}
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-jotofa-navy dark:text-white mb-8">
+            Our Focus Areas
+          </h2>
+          <ul className="grid md:grid-cols-3 gap-x-10 lg:gap-x-14">
+            {csrPillars.map((pillar) => (
+              <li key={pillar.title} className="pt-6 pb-10 md:pb-0 border-t border-jotofa-navy/15 dark:border-white/15">
+                <h3 className="text-xl font-semibold text-jotofa-navy dark:text-white mb-1">
+                  {pillar.title}
+                </h3>
+                <p className="text-sm font-medium text-jotofa-navy/80 dark:text-white/80 mb-4">
+                  <span className="tabular-nums">{pillar.stat.value}</span> {pillar.stat.label.toLowerCase()}
+                </p>
+                <p className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75 mb-6">
+                  {pillar.description}
+                </p>
+                <ul className="border-b border-jotofa-navy/10 dark:border-white/10">
+                  {pillar.initiatives.map((initiative) => (
+                    <li
+                      key={initiative}
+                      className="py-2.5 border-t border-jotofa-navy/10 dark:border-white/10 text-sm text-jotofa-navy dark:text-white/85"
                     >
-                      <pillar.icon className={`w-7 h-7 ${pillar.accent}`} />
-                    </div>
-                    <div className="text-right">
-                      <div className={"text-2xl font-bold text-foreground"}>
-                        {pillar.stat.value}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {pillar.stat.label}
-                      </div>
-                    </div>
-                  </div>
+                      {initiative}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
 
-                  <h3 className="text-xl font-bold text-foreground mb-3">
-                    {pillar.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-6">
-                    {pillar.description}
-                  </p>
-
-                  {/* Initiatives list */}
-                  <div className="space-y-2.5">
-                    {pillar.initiatives.map((initiative) => (
-                      <div
-                        key={initiative}
-                        className="flex items-start gap-2 group/item"
-                      >
-                        <ArrowUpRight
-                          className={`w-3.5 h-3.5 ${pillar.accent} flex-shrink-0 mt-0.5 opacity-60 group-hover/item:opacity-100 transition-opacity`}
-                        />
-                        <span className="text-xs text-muted-foreground group-hover/item:text-foreground/80 transition-colors">
-                          {initiative}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </StaggerItem>
-          ))}
-        </StaggerContainer>
-
-        {/* Bottom statement */}
-        <ScrollReveal className="mt-16">
-          <div className="text-center p-8 sm:p-12 rounded-2xl border border-jotofa-accent/10 bg-jotofa-accent/[0.02]">
-            <p className="text-lg sm:text-xl text-foreground/80 font-medium max-w-3xl mx-auto leading-relaxed">
+          {/* Group statement. Attributed to the leadership team (not a named
+              person), so it carries the group's neutral monogram rather than a
+              portrait. */}
+          <figure className="mt-16 sm:mt-24 mx-auto max-w-4xl rounded-2xl border border-jotofa-navy/10 dark:border-white/10 bg-card px-6 py-10 sm:px-12 sm:py-12 text-center">
+            <blockquote className="text-lg sm:text-xl font-medium leading-relaxed text-jotofa-navy dark:text-white text-balance">
               &ldquo;At JOTOFA GROUP, we don&apos;t just do business in
               Tanzania - we invest in its people, its health, and its
               environment. Our growth is intertwined with the prosperity of
               the communities we serve.&rdquo;
-            </p>
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-jotofa-accent/20 flex items-center justify-center">
-                <span className="text-foreground font-bold text-sm">JG</span>
-              </div>
-              <div className="text-left">
-                <div className="text-sm font-semibold text-foreground">
-                  JOTOFA GROUP
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Leadership Team
-                </div>
-              </div>
-            </div>
-          </div>
-        </ScrollReveal>
-      </div>
-    </section>
+            </blockquote>
+            <figcaption className="mt-6 flex items-center justify-center gap-3">
+              <span
+                aria-hidden
+                className="w-10 h-10 rounded-full bg-jotofa-navy text-white dark:bg-white dark:text-jotofa-navy flex items-center justify-center text-sm font-bold"
+              >
+                JG
+              </span>
+              <span className="text-left">
+                <span className="block text-sm font-semibold text-jotofa-navy dark:text-white">JOTOFA GROUP</span>
+                <span className="block text-xs text-jotofa-text-secondary dark:text-white/75">Leadership Team</span>
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
-    {/* Testimonials */}
-    <TestimonialSlider
-      title={<>What Our Community Partners Say</>}
-      subtitle="Real impact, told by the schools, health partners, and communities we serve."
-      testimonials={csrTestimonials}
-    />
+      <TestimonialSlider
+        title={<>What Our Community Partners Say</>}
+        subtitle="Real impact, told by the schools, health partners, and communities we serve."
+        testimonials={csrTestimonials}
+      />
     </>
   );
 }

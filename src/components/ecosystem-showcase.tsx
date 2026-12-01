@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   motion,
-  AnimatePresence,
   useScroll,
   useTransform,
   useMotionValueEvent,
@@ -14,14 +13,15 @@ import { ArrowRight, Check } from "lucide-react";
 import { PageLink, PageId } from "@/lib/page-context";
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Ecosystem Showcase - one section per subsidiary.
+   Ecosystem Showcase - the home page's one authored motion moment.
 
-   Subsidiaries WITH offerings render as their own pinned scroll-stepper:
-   as you scroll through that one section it stays pinned and cycles through
-   the subsidiary's offerings (filling teal rail + crossfading copy + swapping
-   image), then the page moves on to the next subsidiary. Subsidiaries without
-   per-offering content render as a single card. Sections alternate image side
-   down the page. Mobile / reduced-motion: everything degrades to stacked lists.
+   Each subsidiary is a short pinned section: while it is pinned, scrolling
+   steps through that subsidiary's offerings (rail fills, copy and photo
+   crossfade), then the page moves on. Every offering's photo and copy is
+   rendered up front and stacked, so a step change only swaps opacity - the
+   next photo is already loaded and there is never an empty frame.
+   Desktop: vertical stepper. Mobile: the same scroll pans the offering cards
+   sideways.
    ────────────────────────────────────────────────────────────────────────── */
 
 interface Offering {
@@ -32,38 +32,28 @@ interface Offering {
 }
 
 interface Sub {
-  index: string;
   name: string;
-  tagline: string;
   page: PageId;
-  /** Fallback / single-card image */
-  image: string;
   description: string;
-  /** When present, the section becomes a pinned stepper of these offerings. */
-  offerings?: Offering[];
-  /** Used only by the simple single-card variant. */
-  highlights?: string[];
+  offerings: Offering[];
 }
 
 const subs: Sub[] = [
   {
-    index: "01",
     name: "UTEC Solutions",
-    tagline: "ICT & Telecommunications",
     page: "utec",
-    image: "/images/subsidiaries/utec.jpg",
     description:
       "From safety and surveillance to solar and IT - UTEC protects and powers businesses across Tanzania.",
     offerings: [
       {
-        image: "/images/showcase/utec-safety.jpg",
+        image: "/images/showcase/utec-radios.jpg",
         title: "Safety & Security",
         description:
           "Certified protective equipment and detection systems that meet international standards.",
         benefits: [
           "Safety boots, helmets & high-visibility uniforms",
           "Walk-through metal detectors & screening mirrors",
-          "ICOM portable radios & power backup",
+          "Two-way radios & power backup",
         ],
       },
       {
@@ -102,11 +92,8 @@ const subs: Sub[] = [
     ],
   },
   {
-    index: "02",
     name: "Cleaning & Maids",
-    tagline: "Professional Cleaning",
     page: "cleaning",
-    image: "/images/subsidiaries/cleaning.jpg",
     description:
       "Premium cleaning and housekeeping for commercial, residential, and industrial spaces.",
     offerings: [
@@ -133,7 +120,7 @@ const subs: Sub[] = [
         ],
       },
       {
-        image: "/images/showcase/cleaning-industrial.jpg",
+        image: "/images/subsidiaries/cleaning.jpg",
         title: "Industrial Cleaning",
         description:
           "Specialized equipment and processes to handle tough factory and warehouse jobs safely.",
@@ -146,11 +133,8 @@ const subs: Sub[] = [
     ],
   },
   {
-    index: "03",
     name: "Staffing & Labour",
-    tagline: "Workforce Solutions",
     page: "staffing",
-    image: "/images/subsidiaries/staffing.jpg",
     description:
       "Recruitment, labour outsourcing, and HR consulting - the right talent for the right role.",
     offerings: [
@@ -191,52 +175,26 @@ const subs: Sub[] = [
   },
 ];
 
-// Static height classes so Tailwind JIT can see the literals. Both mobile and
-// desktop are tall/pinned so vertical scroll drives the animation (horizontal
-// pan on mobile, vertical stepper on desktop).
+
+// Section heights (static literals so Tailwind can see them). Roughly 60vh of
+// page per offering: long enough to read each step, short enough that the
+// three sections do not dominate the home page.
 const HEIGHT_BY_STEPS: Record<number, string> = {
-  3: "h-[230vh] lg:h-[270vh]",
-  4: "h-[300vh] lg:h-[360vh]",
+  3: "h-[190vh] lg:h-[180vh]",
+  4: "h-[250vh] lg:h-[240vh]",
 };
 
-// ─── Framed image ───────────────────────────────────────────────────────────
-function Frame({ src, alt, tagline }: { src: string; alt: string; tagline?: string }) {
-  return (
-    <div className="relative aspect-[5/4] w-full rounded-2xl overflow-hidden border border-jotofa-navy/10 dark:border-white/10 shadow-[0_30px_80px_rgba(0,20,40,0.16)]">
-      <Image src={src} alt={alt} fill sizes="(max-width: 1024px) 100vw, 620px" className="object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-t from-jotofa-navy/65 via-jotofa-navy/10 to-transparent" />
-      {tagline && (
-        <div className="absolute bottom-0 left-0 right-0 p-6">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/20 backdrop-blur-sm">
-            <span className="text-xs font-medium text-white">{tagline}</span>
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Subsidiary eyebrow (number + tagline) ──────────────────────────────────
-function SubEyebrow({ index, tagline }: { index: string; tagline: string }) {
-  return (
-    <div className="flex items-center gap-3 mb-4">
-      <span className="text-sm font-semibold tabular-nums text-jotofa-accent">{index}</span>
-      <span className="inline-block w-8 h-px bg-jotofa-accent/50" />
-      <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-jotofa-navy/60 dark:text-white/60">
-        {tagline}
-      </span>
-    </div>
-  );
-}
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent";
 
 function ExploreLink({ page, name }: { page: PageId; name: string }) {
   return (
     <PageLink
       page={page}
-      className="inline-flex items-center gap-2 text-sm font-semibold text-jotofa-navy dark:text-white group/exp cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent rounded-sm"
+      className={`group/exp inline-flex items-center gap-3 rounded-full text-sm font-semibold text-jotofa-navy dark:text-white cursor-pointer focus-visible:ring-offset-4 focus-visible:ring-offset-background ${focusRing}`}
     >
-      <span className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-jotofa-navy/25 dark:border-white/30 transition-colors group-hover/exp:bg-jotofa-accent group-hover/exp:border-jotofa-accent group-hover/exp:text-jotofa-navy">
-        <ArrowRight className="w-4 h-4" />
+      <span className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-jotofa-navy/25 dark:border-white/30 transition-colors duration-150 group-hover/exp:bg-jotofa-navy group-hover/exp:border-jotofa-navy group-hover/exp:text-white dark:group-hover/exp:bg-white dark:group-hover/exp:border-white dark:group-hover/exp:text-jotofa-navy">
+        <ArrowRight className="w-4 h-4" aria-hidden />
       </span>
       Explore {name}
     </PageLink>
@@ -248,8 +206,8 @@ function BenefitList({ items }: { items: string[] }) {
     <ul className="space-y-2.5">
       {items.map((b) => (
         <li key={b} className="flex items-start gap-2.5">
-          <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-jotofa-accent" />
-          <span className="text-sm text-jotofa-navy/80 dark:text-white/80">{b}</span>
+          <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-jotofa-navy dark:text-white/80" aria-hidden />
+          <span className="text-sm text-jotofa-navy/85 dark:text-white/85">{b}</span>
         </li>
       ))}
     </ul>
@@ -277,17 +235,17 @@ function OfferingRail({
     <button
       type="button"
       onClick={onSelect}
-      aria-current={active ? "true" : undefined}
-      className="group/rail flex items-center gap-3 text-left cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      aria-current={active ? "step" : undefined}
+      className={`group/rail flex items-center gap-3 text-left cursor-pointer rounded-sm focus-visible:ring-offset-2 focus-visible:ring-offset-background ${focusRing}`}
     >
-      <div className="relative w-[3px] h-8 rounded-full bg-jotofa-navy/15 dark:bg-white/15 overflow-hidden">
-        <motion.div style={{ scaleY: fill }} className="absolute inset-0 origin-top rounded-full bg-jotofa-accent" />
-      </div>
+      <span aria-hidden className="relative w-[3px] h-8 rounded-full bg-jotofa-navy/15 dark:bg-white/15 overflow-hidden">
+        <motion.span style={{ scaleY: fill }} className="absolute inset-0 origin-top rounded-full bg-jotofa-navy dark:bg-white" />
+      </span>
       <span
-        className={`text-[13px] font-medium transition-colors duration-300 whitespace-nowrap ${
+        className={`text-sm transition-colors duration-200 whitespace-nowrap ${
           active
-            ? "text-jotofa-navy dark:text-white"
-            : "text-jotofa-navy/35 dark:text-white/35 group-hover/rail:text-jotofa-navy/70 dark:group-hover/rail:text-white/70"
+            ? "font-semibold text-jotofa-navy dark:text-white"
+            : "font-medium text-jotofa-text-secondary dark:text-white/70 group-hover/rail:text-jotofa-navy dark:group-hover/rail:text-white"
         }`}
       >
         {label}
@@ -298,9 +256,8 @@ function OfferingRail({
 
 // ─── Mobile: pinned, scroll-driven HORIZONTAL pan of a subsidiary's offerings.
 //     Same mechanic as the desktop stepper (the section is tall, the content
-//     pins, and vertical page scroll drives the animation) but instead of the
-//     copy crossfading, the offering cards pan sideways so you see all of them
-//     smoothly as you scroll. `progress` is the section's scrollYProgress. ────
+//     pins, and vertical page scroll drives it) but the offering cards pan
+//     sideways. `progress` is the section's scrollYProgress. ────────────────
 function MobileOfferings({
   sub,
   progress,
@@ -310,20 +267,29 @@ function MobileOfferings({
   progress: MotionValue<number>;
   scrollToProgress: (p: number) => void;
 }) {
-  const offerings = sub.offerings!;
+  const offerings = sub.offerings;
   const n = offerings.length;
   const [active, setActive] = useState(0);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   useMotionValueEvent(progress, "change", (v) => {
     setActive(Math.min(n - 1, Math.max(0, Math.round(v * (n - 1)))));
   });
 
-  // Each card DWELLS centred for a stretch of scroll, then pans quickly to the
-  // next - so every card (1st, 2nd, 3rd...) settles properly centred instead of
-  // being caught half-way. Card = 78vw, gap = 4vw (step 82vw); centre offset =
-  // (100-78)/2 = 11vw, so card i is centred at x = 11 - i*82 (vw).
+  // Keep the active tab visible in the horizontally scrolling tab row.
+  useEffect(() => {
+    const row = tabsRef.current;
+    const tab = row?.children[active] as HTMLElement | undefined;
+    if (!row || !tab) return;
+    row.scrollTo({ left: Math.max(0, tab.offsetLeft - 24), behavior: "smooth" });
+  }, [active]);
+
+  // Each card DWELLS centred for a stretch of scroll, then pans to the next,
+  // so every card settles properly centred instead of being caught half-way.
+  // Card = 78vw, gap = 4vw (step 82vw); centre offset = (100-78)/2 = 11vw, so
+  // card i is centred at x = 11 - i*82 (vw).
   const step = n > 1 ? 1 / (n - 1) : 1;
-  const hold = step * 0.35; // how long each card stays centred (each side)
+  const hold = step * 0.3;
   const inputRange: number[] = [];
   const outputRange: string[] = [];
   for (let i = 0; i < n; i++) {
@@ -339,31 +305,30 @@ function MobileOfferings({
   return (
     <div className="lg:hidden sticky top-0 h-screen overflow-hidden flex flex-col">
       <div className="px-6 sm:px-8 pt-20 pb-1 flex-shrink-0">
-        <SubEyebrow index={sub.index} tagline={sub.tagline} />
-        <h3 className="font-light leading-[1.08] tracking-tight text-jotofa-navy dark:text-white mb-4 text-2xl">
+        <h3 className="text-2xl font-semibold leading-tight tracking-tight text-jotofa-navy dark:text-white mb-3">
           {sub.name}
         </h3>
 
         {/* Offering tabs (mirror the desktop rail) */}
-        <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={tabsRef} className="relative flex gap-5 overflow-x-auto border-b border-jotofa-navy/10 dark:border-white/15 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {offerings.map((o, i) => (
             <button
               key={o.title}
               type="button"
               onClick={() => scrollToProgress(n > 1 ? i / (n - 1) : 0)}
-              aria-current={active === i ? "true" : undefined}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors ${
+              aria-current={active === i ? "step" : undefined}
+              className={`shrink-0 -mb-px border-b-2 py-2 text-[13px] whitespace-nowrap transition-colors rounded-t-sm ${focusRing} ${
                 active === i
-                  ? "bg-jotofa-accent text-jotofa-navy"
-                  : "bg-jotofa-navy/[0.05] dark:bg-white/[0.06] text-jotofa-navy/70 dark:text-white/70"
+                  ? "border-jotofa-navy dark:border-white font-semibold text-jotofa-navy dark:text-white"
+                  : "border-transparent font-medium text-jotofa-text-secondary dark:text-white/70"
               }`}
             >
               {o.title}
             </button>
           ))}
         </div>
-        {/* Scroll-linked progress bar */}
-        <div className="mt-3 h-[3px] rounded-full bg-jotofa-navy/10 dark:bg-white/10 overflow-hidden">
+        {/* Scroll-linked progress: the one accent marker on this screen */}
+        <div aria-hidden className="mt-3 h-[3px] rounded-full bg-jotofa-navy/10 dark:bg-white/10 overflow-hidden">
           <motion.div style={{ scaleX: progress }} className="h-full origin-left rounded-full bg-jotofa-accent" />
         </div>
       </div>
@@ -372,22 +337,19 @@ function MobileOfferings({
       <div className="flex-1 min-h-0 flex items-center overflow-hidden">
         <motion.div style={{ x }} className="flex gap-[4vw] items-start will-change-transform">
           {offerings.map((o, i) => (
-            <motion.div
+            <div
               key={o.title}
-              animate={{ opacity: active === i ? 1 : 0.4 }}
-              transition={{ duration: 0.3 }}
-              className="w-[78vw] shrink-0"
+              className={`w-[78vw] shrink-0 transition-opacity duration-200 ${active === i ? "opacity-100" : "opacity-40"}`}
             >
-              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-jotofa-navy/10 dark:border-white/10">
-                <Image src={o.image} alt={o.title} fill sizes="80vw" className="object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-jotofa-navy/55 via-transparent to-transparent" />
+              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-jotofa-navy/10 dark:border-white/10 bg-jotofa-navy/5">
+                <Image src={o.image} alt="" fill sizes="80vw" className="object-cover" />
               </div>
               <h4 className="text-base font-semibold text-jotofa-navy dark:text-white mt-3 mb-1.5">{o.title}</h4>
-              <p className="text-jotofa-text-secondary dark:text-white/70 text-sm leading-relaxed mb-3 line-clamp-2">
+              <p className="text-jotofa-text-secondary dark:text-white/75 text-sm leading-relaxed mb-3">
                 {o.description}
               </p>
               <BenefitList items={o.benefits} />
-            </motion.div>
+            </div>
           ))}
         </motion.div>
       </div>
@@ -401,9 +363,9 @@ function MobileOfferings({
 
 // ─── Subsidiary as a pinned scroll-stepper of its offerings ─────────────────
 function SubsidiaryStepper({ sub, reversed }: { sub: Sub; reversed: boolean }) {
-  const offerings = sub.offerings!;
+  const offerings = sub.offerings;
   const n = offerings.length;
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
@@ -422,20 +384,21 @@ function SubsidiaryStepper({ sub, reversed }: { sub: Sub; reversed: boolean }) {
   // Desktop: a step is active for v in [i/n, (i+1)/n), so jump to its centre.
   const goTo = (i: number) => scrollToProgress(n <= 1 ? 0 : (i + 0.5) / n);
 
-  const cur = offerings[active];
-  const heightClass = HEIGHT_BY_STEPS[n] ?? "h-[240vh] lg:h-[300vh]";
+  const heightClass = HEIGHT_BY_STEPS[n] ?? "h-[220vh] lg:h-[210vh]";
 
   return (
-    <section ref={ref} className={`relative w-full ${heightClass}`}>
-      {/* DESKTOP: pinned + cycling */}
+    <section ref={ref} aria-label={sub.name} className={`relative w-full ${heightClass}`}>
+      {/* DESKTOP: pinned + stepping */}
       <div className="hidden lg:flex sticky top-0 h-screen items-center overflow-hidden">
         <div className="mx-auto w-full max-w-7xl px-8 xl:px-10 grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-14 xl:gap-20 items-center">
           {/* Copy */}
-          <div className={reversed ? "lg:order-2" : ""}>
-            <SubEyebrow index={sub.index} tagline={sub.tagline} />
-            <h3 className="font-light leading-[1.08] tracking-tight text-jotofa-navy dark:text-white mb-7 text-4xl xl:text-5xl">
+          <div className={reversed ? "order-2" : ""}>
+            <h3 className="text-4xl xl:text-5xl font-semibold leading-[1.08] tracking-tight text-jotofa-navy dark:text-white mb-4">
               {sub.name}
             </h3>
+            <p className="text-jotofa-text-secondary dark:text-white/75 text-base leading-relaxed max-w-md mb-8">
+              {sub.description}
+            </p>
 
             <div className="flex gap-8">
               {/* Offering rail */}
@@ -453,23 +416,25 @@ function SubsidiaryStepper({ sub, reversed }: { sub: Sub; reversed: boolean }) {
                 ))}
               </div>
 
-              {/* Crossfading offering copy */}
-              <div className="relative flex-1 min-h-[220px]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={active}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -20 }}
-                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              {/* Offering copy: all steps stacked in one grid cell, so the
+                  block keeps the tallest step's height and never jumps. */}
+              <div className="grid flex-1">
+                {offerings.map((o, i) => (
+                  <div
+                    key={o.title}
+                          className={`[grid-area:1/1] transition-[opacity,transform] ease-out ${
+                      active === i
+                        ? "opacity-100 translate-y-0 duration-200 delay-100"
+                        : "opacity-0 translate-y-2 duration-100 pointer-events-none"
+                    }`}
                   >
-                    <h4 className="text-xl font-semibold text-jotofa-navy dark:text-white mb-3">{cur.title}</h4>
-                    <p className="text-jotofa-text-secondary dark:text-white/70 text-[15px] leading-relaxed mb-5 max-w-md">
-                      {cur.description}
+                    <h4 className="text-xl font-semibold text-jotofa-navy dark:text-white mb-3">{o.title}</h4>
+                    <p className="text-jotofa-text-secondary dark:text-white/75 text-[15px] leading-relaxed mb-5 max-w-md">
+                      {o.description}
                     </p>
-                    <BenefitList items={cur.benefits} />
-                  </motion.div>
-                </AnimatePresence>
+                    <BenefitList items={o.benefits} />
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -478,22 +443,25 @@ function SubsidiaryStepper({ sub, reversed }: { sub: Sub; reversed: boolean }) {
             </div>
           </div>
 
-          {/* Visual (crossfade) */}
-          <div className={reversed ? "lg:order-1" : ""}>
-            <div className="relative aspect-[5/4] w-full rounded-2xl overflow-hidden border border-jotofa-navy/10 dark:border-white/10 shadow-[0_30px_80px_rgba(0,20,40,0.16)]">
-              <AnimatePresence>
-                <motion.div
-                  key={active}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5 }}
-                  className="absolute inset-0"
-                >
-                  <Image src={cur.image} alt={cur.title} fill sizes="620px" className="object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-jotofa-navy/65 via-jotofa-navy/10 to-transparent" />
-                </motion.div>
-              </AnimatePresence>
+          {/* Photos: stacked and preloaded. The active one fades in on top
+              while the previous one stays fully opaque underneath until the
+              fade completes, so the frame is never empty. */}
+          <div className={reversed ? "order-1" : ""}>
+            <div className="relative aspect-[5/4] w-full rounded-2xl overflow-hidden border border-jotofa-navy/10 dark:border-white/10 bg-jotofa-navy/5 shadow-[0_24px_60px_-20px_rgba(0,20,40,0.25)]">
+              {offerings.map((o, i) => (
+                <Image
+                  key={o.image}
+                  src={o.image}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1280px) 640px, 52vw"
+                  className={`object-cover ${
+                    active === i
+                      ? "z-[2] opacity-100 transition-opacity duration-300 ease-out"
+                      : "z-[1] opacity-0 transition-opacity duration-0 delay-300"
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -505,75 +473,28 @@ function SubsidiaryStepper({ sub, reversed }: { sub: Sub; reversed: boolean }) {
   );
 }
 
-// ─── Subsidiary as a single card (no per-offering content) ──────────────────
-function SubsidiarySimple({ sub, reversed }: { sub: Sub; reversed: boolean }) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="relative w-full"
-    >
-      <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-10 py-14 lg:py-20 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-        <div className={reversed ? "lg:order-2" : ""}>
-          <SubEyebrow index={sub.index} tagline={sub.tagline} />
-          <h3 className="font-light leading-[1.08] tracking-tight text-jotofa-navy dark:text-white mb-5 text-4xl xl:text-5xl">
-            {sub.name}
-          </h3>
-          <p className="text-jotofa-text-secondary dark:text-white/70 text-base leading-relaxed max-w-lg mb-7">
-            {sub.description}
-          </p>
-          {sub.highlights && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mb-9 max-w-lg">
-              {sub.highlights.map((h) => (
-                <div key={h} className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 flex-shrink-0 text-jotofa-accent" />
-                  <span className="text-sm text-jotofa-navy/80 dark:text-white/80">{h}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          <ExploreLink page={sub.page} name={sub.name} />
-        </div>
-        <div className={reversed ? "lg:order-1" : ""}>
-          <Frame src={sub.image} alt={sub.name} tagline={sub.tagline} />
-        </div>
-      </div>
-    </motion.section>
-  );
-}
-
 export function EcosystemShowcase() {
   return (
-    <section className="relative w-full bg-background" aria-label="Our subsidiaries">
+    <section className="relative w-full bg-background" aria-labelledby="ecosystem-heading">
       {/* Intro */}
       <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-10 pt-20 sm:pt-24 pb-4 text-center">
-        <div className="flex items-center justify-center gap-3 mb-5">
-          <span className="inline-block w-8 h-px bg-jotofa-accent" />
-          <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-jotofa-navy/60 dark:text-white/60">
-            Our Ecosystem
-          </span>
-          <span className="inline-block w-8 h-px bg-jotofa-accent" />
-        </div>
-        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-light tracking-tight text-jotofa-navy dark:text-white mb-4">
+        <h2
+          id="ecosystem-heading"
+          className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-jotofa-navy dark:text-white mb-4 text-balance"
+        >
           Three Arms, One Group
         </h2>
-        <p className="mx-auto max-w-2xl text-jotofa-text-secondary dark:text-white/70 text-lg">
-          Each subsidiary is a pillar of JOTOFA Group - specialized, yet united by a shared
+        <p className="mx-auto max-w-2xl text-jotofa-text-secondary dark:text-white/75 text-lg">
+          Each subsidiary is a pillar of JOTOFA GROUP - specialized, yet united by a shared
           commitment to quality, integrity, and lasting impact.
         </p>
       </div>
 
       {/* One section per subsidiary, alternating sides */}
-      <div className="divide-y divide-jotofa-navy/8 dark:divide-white/8">
-        {subs.map((sub, i) =>
-          sub.offerings ? (
-            <SubsidiaryStepper key={sub.index} sub={sub} reversed={i % 2 === 1} />
-          ) : (
-            <SubsidiarySimple key={sub.index} sub={sub} reversed={i % 2 === 1} />
-          )
-        )}
+      <div className="divide-y divide-jotofa-navy/10 dark:divide-white/10">
+        {subs.map((sub, i) => (
+          <SubsidiaryStepper key={sub.page} sub={sub} reversed={i % 2 === 1} />
+        ))}
       </div>
     </section>
   );

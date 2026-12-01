@@ -1,41 +1,20 @@
 import Image from "next/image";
-import {
-  ArrowRight,
-  Handshake,
-  Lightbulb,
-  Star,
-  Link2,
-  Globe,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PageLink, PageId } from "@/lib/page-context";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "./scroll-reveal";
 
 /* ──────────────────────────────────────────────────────────────────────────
-   About JOTOFA Group - editorial and minimal, rebuilt to share the same
-   design language as the home and UTEC pages:
-     - framer-free scroll reveals (IntersectionObserver + CSS)
-     - brand yellow reserved for the single primary CTA; every decorative
-       accent (eyebrows, value icons, rules, hover states) is neutral
-     - thin-dash section eyebrows, image cards with a soft shadow, and a
-       consistent card/stat vocabulary
+   About JOTOFA GROUP - editorial and minimal. Headings carry each section on
+   their own (no eyebrow labels), navy is the working colour, and content is
+   static so it is readable on first paint.
 
    Sections: Hero, Our Journey (timeline), Our Purpose (mission/vision +
-   values), Our Companies (ecosystem), Stats band, CTA.
+   values), Our Companies, Stats band, CTA.
    ────────────────────────────────────────────────────────────────────────── */
 
-/* ─── Small shared bits ─── */
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-function SectionEyebrow({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-3 mb-4">
-      <span aria-hidden className="inline-block w-8 h-px bg-foreground/30" />
-      <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-muted-foreground">
-        {label}
-      </span>
-    </div>
-  );
-}
+const primaryButton = `inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-jotofa-navy text-white dark:bg-white dark:text-jotofa-navy font-semibold transition-colors duration-150 hover:bg-jotofa-navy-deep dark:hover:bg-white/90 cursor-pointer ${focusRing}`;
 
 const imageCard =
   "relative rounded-2xl overflow-hidden border border-border shadow-[0_20px_60px_rgba(0,20,40,0.12)]";
@@ -53,7 +32,7 @@ const timeline: Milestone[] = [
     year: "2015",
     title: "The Foundation",
     description:
-      "JOTOFA Group established to create a diversified holding company empowering Tanzanian businesses through specialized, reliable services.",
+      "JOTOFA GROUP established to create a diversified holding company empowering Tanzanian businesses through specialized, reliable services.",
   },
   {
     year: "2017",
@@ -76,54 +55,52 @@ const timeline: Milestone[] = [
 ];
 
 interface Value {
-  icon: LucideIcon;
   title: string;
   description: string;
 }
 
 const values: Value[] = [
-  { icon: Handshake, title: "Integrity", description: "Honesty and transparency in every interaction" },
-  { icon: Lightbulb, title: "Innovation", description: "Cutting-edge technology solving real problems" },
-  { icon: Star, title: "Excellence", description: "Highest standards in everything we do" },
-  { icon: Link2, title: "Unity", description: "Three arms, one unified vision" },
-  { icon: Globe, title: "Impact", description: "Empowering communities across Tanzania" },
+  { title: "Integrity", description: "Honesty and transparency in every interaction" },
+  { title: "Innovation", description: "Cutting-edge technology solving real problems" },
+  { title: "Excellence", description: "Highest standards in everything we do" },
+  { title: "Unity", description: "Three arms, one unified vision" },
+  { title: "Impact", description: "Empowering communities across Tanzania" },
 ];
 
 interface EcoSubsidiary {
-  number: string;
   name: string;
   description: string;
   page: PageId;
-  logo?: string;
+  /** Real photo used as a consistent thumbnail for every subsidiary. */
+  image: string;
 }
 
 const ecosystem: EcoSubsidiary[] = [
   {
-    number: "01",
     name: "UTEC Solutions",
     description: "Cutting-edge ICT infrastructure, telecommunications, and digital transformation",
     page: "utec",
-    logo: "/images/utec-logo.png",
+    image: "/images/subsidiaries/utec.jpg",
   },
   {
-    number: "02",
     name: "Cleaning & Maids",
     description: "Premium cleaning for commercial, residential, and industrial spaces",
     page: "cleaning",
+    image: "/images/subsidiaries/cleaning.jpg",
   },
   {
-    number: "03",
     name: "Staffing & Labour",
     description: "Connecting talent with opportunity - skilled and semi-skilled labour supply",
     page: "staffing",
+    image: "/images/subsidiaries/staffing.jpg",
   },
 ];
 
 /* Compact hero strip - the three arms with a short sector tag. */
-const arms: { number: string; name: string; sector: string }[] = [
-  { number: "01", name: "UTEC Solutions", sector: "ICT & Telecommunications" },
-  { number: "02", name: "Cleaning & Maids", sector: "Facility & Cleaning" },
-  { number: "03", name: "Staffing & Labour", sector: "Workforce Solutions" },
+const arms: { name: string; sector: string }[] = [
+  { name: "UTEC Solutions", sector: "ICT & Telecommunications" },
+  { name: "Cleaning & Maids", sector: "Facility & Cleaning" },
+  { name: "Staffing & Labour", sector: "Workforce Solutions" },
 ];
 
 interface Stat {
@@ -144,55 +121,40 @@ function AboutHero() {
   return (
     <section className="relative border-b border-border">
       <div className="container-wide pt-8 sm:pt-12 lg:pt-16 pb-14 sm:pb-20 lg:pb-24">
-        <ScrollReveal className="max-w-4xl">
-          <SectionEyebrow label="About JOTOFA Group" />
-          <h1 className="h-display text-foreground mb-6 sm:mb-8">
+        <div className="max-w-4xl">
+          <h1 className="h-display text-foreground mb-6 sm:mb-8 text-balance">
             Three specialized arms.
             <br className="hidden sm:block" />{" "}
-            <span className="text-muted-foreground">One unified standard.</span>
+            <span className="text-jotofa-text-secondary dark:text-white/70">One unified standard.</span>
           </h1>
-          <p className="lead max-w-2xl mb-9 sm:mb-10">
-            JOTOFA Group is a diversified Tanzanian holding company delivering
+          <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75 max-w-2xl mb-9 sm:mb-10">
+            JOTOFA GROUP is a diversified Tanzanian holding company delivering
             excellence through ICT &amp; telecommunications, professional
             cleaning, and staffing - serving businesses and communities under
             one trusted standard of quality.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <PageLink
-              page="contact"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-jotofa-navy dark:bg-jotofa-accent text-white dark:text-jotofa-navy font-semibold transition-all hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              Work with us <ArrowRight className="w-4 h-4" />
+            <PageLink page="contact" className={primaryButton}>
+              Work with us <ArrowRight className="w-4 h-4" aria-hidden />
             </PageLink>
             <PageLink
               page="strategy"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-foreground/20 text-foreground hover:bg-foreground/5 font-semibold transition-all cursor-pointer"
+              className={`inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-jotofa-navy/25 dark:border-white/30 text-foreground font-semibold transition-colors duration-150 hover:bg-jotofa-navy/5 dark:hover:bg-white/10 cursor-pointer ${focusRing}`}
             >
               Our strategy
             </PageLink>
           </div>
-        </ScrollReveal>
+        </div>
 
-        {/* The three arms as a minimal typographic strip - replaces the old
-            hero photo, keeps the top clean and confident. */}
-        <ScrollReveal
-          delay={0.1}
-          className="mt-14 sm:mt-16 lg:mt-20 pt-8 sm:pt-10 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6"
-        >
+        {/* The three arms as a minimal typographic strip */}
+        <ul className="mt-14 sm:mt-16 lg:mt-20 pt-8 sm:pt-10 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-6">
           {arms.map((arm) => (
-            <div key={arm.number} className="flex items-baseline gap-3">
-              <span className="text-sm font-semibold text-muted-foreground/60 tabular-nums pt-0.5">
-                {arm.number}
-              </span>
-              <div>
-                <div className="text-lg font-semibold text-foreground leading-tight">
-                  {arm.name}
-                </div>
-                <div className="body-sm mt-0.5">{arm.sector}</div>
-              </div>
-            </div>
+            <li key={arm.name}>
+              <div className="text-lg font-semibold text-foreground leading-tight">{arm.name}</div>
+              <div className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75 mt-0.5">{arm.sector}</div>
+            </li>
           ))}
-        </ScrollReveal>
+        </ul>
       </div>
     </section>
   );
@@ -202,34 +164,29 @@ function Story() {
   return (
     <section className="border-b border-border section-py">
       <div className="container-wide">
-        <ScrollReveal className="max-w-[640px] mb-12 sm:mb-16 lg:mb-20">
-          <SectionEyebrow label="Our Journey" />
-          <h2 className="h2 text-foreground mb-5 sm:mb-6">
-            Expanding into East African Markets
-          </h2>
-          <p className="lead">
+        <div className="max-w-[640px] mb-12 sm:mb-16 lg:mb-20">
+          <h2 className="h2 text-foreground mb-5 sm:mb-6">Our Journey</h2>
+          <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75">
             What began as a vision to deliver integrated business solutions in
-            Tanzania has evolved into a regional powerhouse through three
-            specialized subsidiaries.
+            Tanzania has grown into three specialized subsidiaries under one
+            group.
           </p>
-        </ScrollReveal>
+        </div>
 
-        <StaggerContainer className="grid grid-cols-1 lg:grid-cols-2 gap-x-16 lg:gap-x-20 gap-y-0">
+        <ol className="grid grid-cols-1 lg:grid-cols-2 gap-x-16 lg:gap-x-20">
           {timeline.map((item) => (
-            <StaggerItem
+            <li
               key={item.year}
-              className="grid grid-cols-[56px_1fr] sm:grid-cols-[80px_1fr] gap-4 sm:gap-8 py-6 sm:py-8 border-t border-border last:border-b"
+              className="grid grid-cols-[56px_1fr] sm:grid-cols-[80px_1fr] gap-4 sm:gap-8 py-6 sm:py-8 border-t border-border"
             >
-              <div className="text-sm font-bold text-foreground pt-1 tabular-nums">
-                {item.year}
-              </div>
+              <div className="text-sm font-bold text-foreground pt-1 tabular-nums">{item.year}</div>
               <div>
                 <h3 className="h3 text-foreground mb-2">{item.title}</h3>
-                <p className="body-sm">{item.description}</p>
+                <p className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75">{item.description}</p>
               </div>
-            </StaggerItem>
+            </li>
           ))}
-        </StaggerContainer>
+        </ol>
       </div>
     </section>
   );
@@ -240,59 +197,55 @@ function Purpose() {
     <section className="section-py bg-muted/40 dark:bg-white/[0.02]">
       <div className="container-wide">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 mb-16 sm:mb-20 lg:mb-24 items-center">
-          <ScrollReveal>
-            <SectionEyebrow label="Our Purpose" />
-            <h2 className="h2 text-foreground mb-8 sm:mb-12">
+          <div>
+            <h2 className="h2 text-foreground mb-8 sm:mb-10">
               Driven by Excellence, Guided by Impact
             </h2>
 
-            <div className="mb-8 sm:mb-10 pl-5 sm:pl-6 border-l-2 border-foreground/15">
-              <h3 className="h4 text-foreground mb-2">Our Mission</h3>
-              <p className="body-sm">
-                To empower businesses and communities across East Africa by
+            <div className="mb-8 sm:mb-10 pl-5 sm:pl-6 border-l border-jotofa-navy/20 dark:border-white/20">
+              <h3 className="text-lg font-semibold text-foreground mb-2">Our Mission</h3>
+              <p className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75">
+                To empower businesses and communities across Tanzania by
                 delivering specialized, high-quality solutions in technology,
                 facility management, and human capital.
               </p>
             </div>
 
-            <div className="pl-5 sm:pl-6 border-l-2 border-foreground/15">
-              <h3 className="h4 text-foreground mb-2">Our Vision</h3>
-              <p className="body-sm">
-                To be East Africa&apos;s most trusted and integrated holding
+            <div className="pl-5 sm:pl-6 border-l border-jotofa-navy/20 dark:border-white/20">
+              <h3 className="text-lg font-semibold text-foreground mb-2">Our Vision</h3>
+              <p className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75">
+                To be Tanzania&apos;s most trusted and integrated holding
                 company, recognized for uniting three specialized arms under one
                 commitment to quality, innovation, and impact.
               </p>
             </div>
-          </ScrollReveal>
+          </div>
 
-          <ScrollReveal delay={0.1} className={`${imageCard} aspect-[4/3] sm:aspect-square`}>
+          {/* Portrait team photo: the focal point sits high so faces stay in
+              frame in the landscape mobile crop. */}
+          <div className={`${imageCard} aspect-[4/3] sm:aspect-square`}>
             <Image
               src="/images/jotofa-hero-3.jpeg"
-              alt="Professional team collaboration"
+              alt="JOTOFA GROUP team members at the office"
               fill
               sizes="(max-width: 1024px) 100vw, 45vw"
-              className="object-cover"
+              className="object-cover object-[center_12%]"
             />
-          </ScrollReveal>
+          </div>
         </div>
 
-        <StaggerContainer className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
-          {values.map((value) => {
-            const Icon = value.icon;
-            return (
-              <StaggerItem
-                key={value.title}
-                className="p-5 sm:p-6 lg:p-8 bg-card border border-border rounded-2xl text-center transition-all duration-300 hover:-translate-y-1 hover:border-foreground/20"
-              >
-                <div className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-foreground/[0.06] text-foreground mb-3 sm:mb-4">
-                  <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-                </div>
-                <h4 className="h4 text-foreground mb-1.5 sm:mb-2">{value.title}</h4>
-                <p className="body-sm">{value.description}</p>
-              </StaggerItem>
-            );
-          })}
-        </StaggerContainer>
+        <h3 className="text-xl font-semibold text-foreground mb-6">Our Values</h3>
+        <dl className="grid grid-cols-1 lg:grid-cols-5 lg:gap-8 border-b border-border lg:border-b-0">
+          {values.map((value) => (
+            <div
+              key={value.title}
+              className="grid grid-cols-[120px_1fr] gap-4 lg:block py-4 lg:py-5 border-t border-border"
+            >
+              <dt className="text-base font-semibold text-foreground lg:mb-1.5">{value.title}</dt>
+              <dd className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75">{value.description}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );
@@ -302,51 +255,36 @@ function Ecosystem() {
   return (
     <section className="border-b border-border section-py">
       <div className="container-wide">
-        <ScrollReveal className="max-w-[640px] mb-10 sm:mb-12 lg:mb-16">
-          <SectionEyebrow label="Our Companies" />
-          <h2 className="h2 text-foreground mb-5 sm:mb-6">
-            Three Arms, One Vision
-          </h2>
-          <p className="lead">
+        <div className="max-w-[640px] mb-10 sm:mb-12 lg:mb-16">
+          <h2 className="h2 text-foreground mb-5 sm:mb-6">Three Arms, One Vision</h2>
+          <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75">
             Each subsidiary is a pillar of our group - specialized, yet united
             by a commitment to quality, innovation, and impact.
           </p>
-        </ScrollReveal>
+        </div>
 
-        <StaggerContainer className="grid gap-3 sm:gap-4">
+        <ul className="grid gap-3 sm:gap-4">
           {ecosystem.map((item) => (
-            <StaggerItem key={item.number}>
+            <li key={item.page}>
               <PageLink
                 page={item.page}
-                className="group grid grid-cols-[44px_1fr_auto] sm:grid-cols-[60px_1fr_auto] items-center gap-3 sm:gap-8 p-4 sm:p-6 lg:p-8 bg-card border border-border rounded-2xl text-left transition-all duration-300 hover:border-foreground/25 hover:translate-x-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className={`group grid grid-cols-[72px_1fr_auto] sm:grid-cols-[120px_1fr_auto] items-center gap-4 sm:gap-8 p-3 sm:p-4 pr-4 sm:pr-8 bg-card border border-border rounded-2xl text-left transition-colors duration-150 hover:border-jotofa-navy/30 dark:hover:border-white/30 cursor-pointer ${focusRing}`}
               >
-                <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
-                  {item.number}
+                <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-jotofa-navy/5">
+                  <Image src={item.image} alt="" fill sizes="(min-width: 640px) 120px, 72px" className="object-cover" />
                 </span>
-                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                  <div className="hidden sm:flex flex-shrink-0 w-11 h-11 rounded-lg overflow-hidden items-center justify-center bg-white border border-black/5 dark:border-white/10 shadow-sm">
-                    {item.logo && (
-                      <Image
-                        src={item.logo}
-                        alt={`${item.name} logo`}
-                        width={32}
-                        height={32}
-                        className="w-8 h-8 object-contain"
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="h3 text-foreground mb-0.5 sm:mb-1">{item.name}</h3>
-                    <p className="body-sm line-clamp-2 sm:line-clamp-none">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-                <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground/60 transition-all duration-300 group-hover:text-foreground group-hover:translate-x-1 flex-shrink-0" />
+                <span className="min-w-0">
+                  <span className="block h3 text-foreground mb-0.5 sm:mb-1">{item.name}</span>
+                  <span className="block text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75">{item.description}</span>
+                </span>
+                <ArrowRight
+                  aria-hidden
+                  className="w-5 h-5 sm:w-6 sm:h-6 text-jotofa-navy/60 dark:text-white/60 transition-[color,transform] duration-150 group-hover:text-jotofa-navy dark:group-hover:text-white group-hover:translate-x-1 flex-shrink-0"
+                />
               </PageLink>
-            </StaggerItem>
+            </li>
           ))}
-        </StaggerContainer>
+        </ul>
       </div>
     </section>
   );
@@ -356,18 +294,16 @@ function Stats() {
   return (
     <section className="border-b border-border section-py">
       <div className="container-wide">
-        <StaggerContainer className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8 sm:gap-10 lg:gap-12">
+        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-6">
           {stats.map((stat) => (
-            <StaggerItem key={stat.label} className="text-center">
-              <div className="text-3xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-none mb-2 tracking-tight tabular-nums">
+            <li key={stat.label} className="text-center">
+              <div className="text-3xl sm:text-5xl lg:text-6xl font-semibold text-foreground leading-none mb-2 tracking-tight tabular-nums">
                 {stat.number}
               </div>
-              <div className="body-sm text-xs sm:text-base font-medium">
-                {stat.label}
-              </div>
-            </StaggerItem>
+              <div className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75 text-sm sm:text-base font-medium">{stat.label}</div>
+            </li>
           ))}
-        </StaggerContainer>
+        </ul>
       </div>
     </section>
   );
@@ -377,23 +313,18 @@ function CTA() {
   return (
     <section className="section-py text-center">
       <div className="container-wide">
-        <ScrollReveal>
-          <h2 className="h2 text-foreground mb-5 sm:mb-6 max-w-[800px] mx-auto">
-            Ready to Partner with East Africa&apos;s Unified Powerhouse?
-          </h2>
-          <p className="lead mb-8 sm:mb-10 max-w-[600px] mx-auto">
-            Whether you need ICT &amp; telecommunications, professional cleaning,
-            or staffing solutions - JOTOFA Group delivers excellence under one
-            trusted roof.
-          </p>
-          <PageLink
-            page="contact"
-            className="inline-flex items-center justify-center gap-2 px-8 sm:px-10 py-3.5 sm:py-4 rounded-full bg-jotofa-navy dark:bg-jotofa-accent text-white dark:text-jotofa-navy text-sm sm:text-base font-semibold transition-all duration-300 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            Contact JOTOFA Group
-            <ArrowRight className="w-4 h-4" />
-          </PageLink>
-        </ScrollReveal>
+        <h2 className="h2 text-foreground mb-5 sm:mb-6 max-w-[800px] mx-auto text-balance">
+          Ready to Partner with JOTOFA GROUP?
+        </h2>
+        <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75 mb-8 sm:mb-10 max-w-[600px] mx-auto">
+          Whether you need ICT &amp; telecommunications, professional cleaning,
+          or staffing solutions - JOTOFA GROUP delivers excellence under one
+          trusted roof.
+        </p>
+        <PageLink page="contact" className={primaryButton}>
+          Contact JOTOFA GROUP
+          <ArrowRight className="w-4 h-4" aria-hidden />
+        </PageLink>
       </div>
     </section>
   );
