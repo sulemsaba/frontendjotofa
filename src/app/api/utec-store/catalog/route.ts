@@ -13,13 +13,20 @@ import { UTEC_STORE_API_BASE, productDetailUrl } from "@/lib/store-config";
  * - Categorizes by product name keyword (the store API exposes category_id but
  *   not category name; name-based matching is reliable for the MOTOTRBO line).
  * - Normalizes image URLs (encodes spaces) so they load reliably in browsers.
- * - The store API is slow (~5s) and sometimes flaky, so this route is fully
- *   dynamic (revalidate = 0), uses cache: "no-store", and an explicit 12s
- *   timeout so a hung upstream can't wedge the route.
+ * - Replaces Unicode dashes in store text with an ASCII hyphen.
+ * - The store API is slow (~5s) and sometimes flaky. The route itself stays
+ *   dynamic (revalidate = 0) so a failed upstream call is never frozen into a
+ *   cached response, but the upstream fetch is cached in the Next data cache
+ *   for STORE_REVALIDATE seconds. Only 200 responses are cached; once stale,
+ *   the old data is served while a background refetch runs. A 12s timeout
+ *   stops a hung upstream from wedging the route.
+ * - Successful responses also carry a Cache-Control header so the browser and
+ *   any CDN can reuse them.
  */
 
-export const revalidate = 0; // always dynamic - the store API is slow/flaky
-export const dynamic = "force-dynamic";
+export const revalidate = 0; // route is dynamic; the upstream fetch is cached below
+
+const STORE_REVALIDATE = 600; // seconds (10 min) the upstream catalog is cached
 
 // ── Raw shapes from the upstream store API ──
 interface StorePrice {
@@ -77,6 +84,13 @@ function normalizeImageUrl(url: string | null | undefined): string | null {
   }
 }
 
+/** Replace Unicode dashes (hyphen variants, en/em dash, horizontal bar,
+ *  minus sign) with a plain ASCII hyphen, e.g. "400\u2013470 MHz" becomes
+ *  "400-470 MHz". */
+function asciiDashes(text: string): string {
+  return text.replace(/[\u2010-\u2015\u2212]/g, "-");
+}
+
 function mapProduct(p: StoreProduct): CatalogProduct {
   const price = p.product_price?.[0];
   const origin =
@@ -88,8 +102,8 @@ function mapProduct(p: StoreProduct): CatalogProduct {
 
   return {
     id: p.id,
-    name: p.name,
-    code: p.code,
+    name: asciiDashes(p.name),
+    code: p.code ? asciiDashes(p.code) : p.code,
     image: normalizeImageUrl(p.product_image?.image_url),
     originPrice: origin,
     discountPrice: hasDiscount ? discount : null,
@@ -117,7 +131,7 @@ export async function GET() {
     const res = await fetch(
       `${UTEC_STORE_API_BASE}/products?page=1&size=80`,
       {
-        cache: "no-store",
+        next: { revalidate: STORE_REVALIDATE },
         signal: AbortSignal.timeout(12000),
       }
     );
@@ -155,21 +169,29 @@ export async function GET() {
       },
       {
         key: "mobile",
-        label: "Mobile Radios",
+        label: "Mobile radios",
         blurb:
           "Vehicle-mounted radios built for fleet, logistics, and field operations.",
         products: buckets.mobile,
       },
       {
         key: "portables",
-        label: "Portable Radios",
+        label: "Portable radios",
         blurb:
           "Handhelds for teams on the move - rugged, voice-clear, and field-ready.",
         products: buckets.portables,
       },
     ];
 
-    return NextResponse.json({ rows, total: items.length }, { status: 200 });
+    return NextResponse.json(
+      { rows, total: items.length },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": `public, max-age=300, s-maxage=${STORE_REVALIDATE}, stale-while-revalidate=86400`,
+        },
+      }
+    );
   } catch (err) {
     // Surface the error reason so failures are diagnosable. The client shows a
     // graceful fallback card when rows come back empty.

@@ -7,8 +7,10 @@ import {
   ShoppingBag,
   ExternalLink,
   CheckCircle2,
+  AlertCircle,
+  Loader2,
+  X,
 } from "lucide-react";
-import { ScrollReveal } from "../scroll-reveal";
 import { TestimonialSlider } from "../testimonial-slider";
 import { utecTestimonials } from "@/lib/testimonials-data";
 import { PageLink } from "@/lib/page-context";
@@ -18,17 +20,57 @@ import { UtecServices } from "../utec-services";
 import { MediaMultiCol } from "../media-multi-col";
 import { storeProductsPageUrl } from "@/lib/store-config";
 
-const stats = [
-  { value: "150+", label: "Projects Delivered" },
-  { value: "50+", label: "Enterprise Clients" },
-  { value: "99.9%", label: "Uptime Guarantee" },
-  { value: "24/7", label: "Support Coverage" },
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const values = [
+  {
+    title: "Mission",
+    text: "To continually improve our services by setting and achieving objectives in line with customers' requirements.",
+  },
+  {
+    title: "Vision",
+    text: "To be the provider customers value most for two-way radio communication, security and safety systems, solar power, generators, and general IT and ICT solutions.",
+  },
+  {
+    title: "Core values",
+    text: "To provide a multicultural workplace that encourages teamwork and continuous learning and development, and that rewards individual achievement.",
+  },
 ];
+
+type QuoteStatus = "idle" | "sending" | "sent" | "error";
+type FieldErrors = Partial<Record<"name" | "email" | "phone" | "message", string>>;
+
+const FALLBACK_ERROR =
+  "We could not send your request just now. Please try again, or call 0773 383 800 or email info@jotofagroup.co.tz.";
+
+const inputClass =
+  "w-full px-3.5 py-2.5 rounded-xl border border-foreground/20 bg-background text-foreground text-sm placeholder:text-muted-foreground transition-colors focus:outline-none focus-visible:border-jotofa-navy focus-visible:ring-2 focus-visible:ring-jotofa-navy/40 dark:focus-visible:border-jotofa-accent dark:focus-visible:ring-jotofa-accent/50 aria-[invalid=true]:border-[#B42318] dark:aria-[invalid=true]:border-[#FDA29B]";
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1.5 text-xs font-medium text-[#B42318] dark:text-[#FDA29B]">
+      {message}
+    </p>
+  );
+}
 
 export function UTECPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [quoteStatus, setQuoteStatus] = useState<QuoteStatus>("idle");
+  const [quoteError, setQuoteError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const modalRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  const openModal = () => {
+    setQuoteStatus("idle");
+    setQuoteError("");
+    setFieldErrors({});
+    setIsModalOpen(true);
+  };
+  const closeModal = () => setIsModalOpen(false);
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -67,88 +109,98 @@ export function UTECPage() {
     };
   }, [isModalOpen]);
 
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitted(true);
-    setTimeout(() => {
-      setIsModalOpen(false);
-      setIsSubmitted(false);
-      e.currentTarget.reset();
-    }, 2000);
+    if (quoteStatus === "sending") return;
+    // Read the form synchronously: React clears e.currentTarget after the handler yields.
+    const form = new FormData(e.currentTarget);
+    const field = (key: string) => String(form.get(key) ?? "").trim();
+
+    setQuoteStatus("sending");
+    setQuoteError("");
+    setFieldErrors({});
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: field("name"),
+          email: field("email"),
+          phone: field("phone"),
+          message: field("message"),
+          subsidiary: "utec",
+          source: "utec_quote",
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setFieldErrors((data?.fieldErrors as FieldErrors) ?? {});
+        setQuoteError(typeof data?.error === "string" ? data.error : FALLBACK_ERROR);
+        setQuoteStatus("error");
+        return;
+      }
+      setQuoteStatus("sent");
+    } catch {
+      setQuoteError(FALLBACK_ERROR);
+      setQuoteStatus("error");
+    }
   };
+
+  const sending = quoteStatus === "sending";
 
   return (
     <div className="bg-background text-foreground">
       {/* Hero */}
-      <section className="relative min-h-[70vh] flex items-center py-28 sm:py-36 overflow-hidden">
-        <div aria-hidden className="absolute inset-0 bg-background" />
+      <section className="relative flex items-center min-h-[60vh] py-20 sm:py-28 overflow-hidden bg-background">
+        <div className="relative w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Dark logo on a white plate so the black "EC" stays visible in dark mode */}
+          <div className="inline-flex mb-8 rounded-2xl bg-white border border-border px-4 py-3">
+            <Image
+              src="/images/utec-logo.png"
+              alt="UTEC Solutions"
+              width={180}
+              height={101}
+              loading="eager"
+              className="h-12 sm:h-14 w-auto object-contain"
+            />
+          </div>
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
-            <div className="mb-6">
-              <Image
-                src="/images/utec-logo.png"
-                alt="UTEC Solutions"
-                width={180}
-                height={60}
-                className="h-16 sm:h-20 w-auto object-contain"
-              />
-            </div>
-          </ScrollReveal>
+          <h1 className="text-[1.75rem] leading-tight min-[400px]:text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-foreground mb-6">
+            ICT &amp; Telecommunications
+          </h1>
 
-          <ScrollReveal delay={0.1}>
-            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-foreground mb-6">
-              ICT &amp; Telecommunications
-            </h1>
-          </ScrollReveal>
+          <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl">
+            Delivering cutting-edge ICT infrastructure, telecommunications solutions,
+            and digital transformation services that connect businesses and communities across Tanzania.
+          </p>
 
-          <ScrollReveal delay={0.2}>
-            <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mb-10">
-              Delivering cutting-edge ICT infrastructure, telecommunications solutions,
-              and digital transformation services that connect businesses and communities across Tanzania.
-            </p>
-          </ScrollReveal>
-
-          <ScrollReveal delay={0.3}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 max-w-3xl">
-              {stats.map((stat) => (
-                 <div key={stat.label} className="text-center p-4 rounded-2xl bg-card border border-border">
-                  <div className="text-2xl sm:text-3xl font-bold text-foreground">{stat.value}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal delay={0.4}>
-            <div className="mt-10 flex flex-wrap items-center gap-3">
-              <a
-                href={storeProductsPageUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-7 py-3.5 bg-jotofa-accent hover:bg-jotofa-accent-dark text-jotofa-navy font-semibold rounded-full transition-all"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                Shop Our Products
-                <ExternalLink className="w-4 h-4" />
-              </a>
-              <PageLink
-                page="contact"
-                className="inline-flex items-center gap-2 px-7 py-3.5 border border-foreground/20 text-foreground hover:bg-foreground/5 rounded-full font-semibold transition-all"
-              >
-                Talk to Sales <ArrowRight className="w-4 h-4" />
-              </PageLink>
-            </div>
-          </ScrollReveal>
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <a
+              href={storeProductsPageUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-semibold transition-colors bg-jotofa-navy text-white hover:bg-jotofa-navy-deep dark:bg-white dark:text-jotofa-navy dark:hover:bg-white/90 ${focusRing}`}
+            >
+              <ShoppingBag aria-hidden className="w-4 h-4" />
+              Shop our products
+              <ExternalLink aria-hidden className="w-4 h-4" />
+              <span className="sr-only"> (opens the UTEC store in a new tab)</span>
+            </a>
+            <PageLink
+              page="contact"
+              className={`inline-flex items-center gap-2 px-7 py-3.5 border border-foreground/20 text-foreground hover:bg-foreground/5 rounded-full font-semibold transition-colors ${focusRing}`}
+            >
+              Talk to sales <ArrowRight aria-hidden className="w-4 h-4" />
+            </PageLink>
+          </div>
         </div>
       </section>
 
       {/* Why UTEC - media + multi-column content */}
       <MediaMultiCol
         image="/images/subsidiaries/utec.jpg"
-        imageAlt="UTEC Solutions team at work"
+        imageAlt="Technician with a laptop between server racks in a data centre"
         heading="Connectivity that keeps your operations running."
         col1={
           <>
@@ -169,115 +221,204 @@ export function UTECPage() {
       />
 
       {/* Mission / Vision / Core Values */}
-      <section className="py-16 sm:py-20 bg-background">
+      <section className="pb-16 sm:pb-20 bg-background" aria-labelledby="utec-values-heading">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
-            <div className="rounded-2xl border border-border bg-muted/40 dark:bg-white/[0.03] p-6 sm:p-8">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Mission</h3>
-              <p className="text-sm sm:text-base text-foreground leading-relaxed">
-                To continually improve services by setting and achieving objectives in line with customers&apos; requirements
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-muted/40 dark:bg-white/[0.03] p-6 sm:p-8">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Vision</h3>
-              <p className="text-sm sm:text-base text-foreground leading-relaxed">
-                To lead in customers valuing in the field of wireless communications (RADIO CALL COMMUNICATION), Security and safety systems, Solar system, Generator and General IT &amp; ICT solution
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-muted/40 dark:bg-white/[0.03] p-6 sm:p-8">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Core Values</h3>
-              <p className="text-sm sm:text-base text-foreground leading-relaxed">
-                To provide a multi-cultural environment that motivates team work, continuous learning and development and reward of an individual achievement.
-              </p>
-            </div>
+          <h2 id="utec-values-heading" className="sr-only">
+            Mission, vision and core values
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+            {values.map((v) => (
+              <div key={v.title} className="border-t border-foreground/15 pt-5">
+                <h3 className="text-lg font-bold text-foreground mb-2">{v.title}</h3>
+                <p className="text-base text-muted-foreground leading-relaxed">{v.text}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Services (modern bento layout) */}
+      {/* Services */}
       <UtecServices />
 
-      {/* Featured Products (curated spotlight, real radios pierce above the box) */}
+      {/* Featured products (curated, on a white plate) */}
       <UtecProductSpotlight />
 
-      {/* Full catalog - 3 rows (Repeaters / Mobile / Portables), live from the store */}
+      {/* Full catalog - Repeaters / Mobile / Portables, live from the store; holds the one store CTA */}
       <UtecProductRepeater />
 
       {/* Testimonials */}
       <TestimonialSlider
-        title={<>What UTEC Clients Say</>}
+        title={<>What UTEC clients say</>}
         subtitle="Real outcomes from organizations that transformed their operations with UTEC Solutions."
         testimonials={utecTestimonials}
       />
 
-      {/* UTEC CTA - red band (UTEC's own brand color, kept per request) */}
-      <section className="relative py-10 sm:py-12" style={{ backgroundColor: "#d60b0b" }}>
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* UTEC CTA - red band (UTEC's own brand colour, allowed only inside this band) */}
+      <section className="relative py-12 sm:py-14" style={{ backgroundColor: "#d60b0b" }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 md:gap-10">
             <div className="max-w-xl">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white mb-3 uppercase tracking-wide">
-                Do you need help with Telecommunication services?
+              <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3 tracking-tight">
+                Need help with telecommunication services?
               </h2>
-              <p className="text-sm sm:text-base text-white/90 leading-relaxed">
-                Whether you're looking for a partnership, a service inquiry, or just want to learn more - we're here to help.
+              <p className="text-base text-white leading-relaxed">
+                Whether you&apos;re looking for a partnership, a service inquiry, or just want to learn more - we&apos;re here to help.
               </p>
             </div>
             <div className="shrink-0">
               <button
-                onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center justify-center px-6 py-3 bg-white hover:bg-gray-100 text-[#d60b0b] font-semibold rounded transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                type="button"
+                onClick={openModal}
+                aria-haspopup="dialog"
+                className="inline-flex items-center justify-center px-7 py-3.5 bg-white hover:bg-white/90 text-[#d60b0b] font-semibold rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#d60b0b]"
               >
-                Request a Free Quote
+                Request a free quote
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Quote Modal */}
+      {/* Quote modal */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
           style={{ backgroundColor: "rgba(0,0,0,0.6)" }}
           onClick={(e) => {
-            if (e.target === e.currentTarget) setIsModalOpen(false);
+            if (e.target === e.currentTarget && !sending) closeModal();
           }}
         >
           <div
             ref={modalRef}
-            className="w-full max-w-md bg-white rounded-lg shadow-xl p-6 sm:p-8 relative"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="utec-quote-title"
+            className="w-full max-w-md my-auto bg-card text-card-foreground rounded-2xl border border-border shadow-[0_24px_48px_-12px_rgba(0,0,0,0.35)] p-6 sm:p-8 relative"
           >
             <button
               ref={closeBtnRef}
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-5 min-w-[44px] min-h-[44px] flex items-center justify-center text-2xl text-gray-400 hover:text-gray-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy/30"
-              aria-label="Close modal"
+              type="button"
+              onClick={closeModal}
+              className={`absolute top-3 right-3 w-11 h-11 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer ${focusRing}`}
+              aria-label="Close"
             >
-              &times;
+              <X aria-hidden className="w-5 h-5" />
             </button>
-            <h3 className="text-xl font-bold text-gray-900 mb-6">Free Quote</h3>
-            {isSubmitted ? (
-              <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-                <CheckCircle2 className="h-4 w-4" />
-                Quote request sent. We'll reply within 1 hour.
+
+            <div className="mb-6 pr-10">
+              <h2 id="utec-quote-title" className="text-xl font-bold text-foreground">
+                Request a free quote
+              </h2>
+              {quoteStatus !== "sent" && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Tell UTEC Solutions what you need and the team will get back to you.
+                </p>
+              )}
+            </div>
+
+            {quoteStatus === "sent" ? (
+              <div role="status">
+                <div className="flex items-start gap-3 rounded-xl border border-border bg-secondary px-4 py-3.5 text-sm text-foreground">
+                  <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-jotofa-navy dark:text-white" />
+                  <p>Thank you. Your quote request has been sent to UTEC Solutions.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className={`mt-5 w-full py-3 rounded-full font-semibold transition-colors bg-jotofa-navy text-white hover:bg-jotofa-navy-deep dark:bg-white dark:text-jotofa-navy dark:hover:bg-white/90 cursor-pointer ${focusRing}`}
+                >
+                  Close
+                </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit}>
-              <label htmlFor="utec-name" className="block mb-1.5 text-sm font-semibold text-gray-700">Full Name</label>
-              <input id="utec-name" type="text" placeholder="e.g. John Doe" required autoComplete="name" className="w-full mb-4 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-jotofa-accent/40 focus:border-jotofa-accent" />
+              <form onSubmit={handleSubmit} aria-busy={sending}>
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="utec-name" className="block mb-1.5 text-sm font-semibold text-foreground">Full name</label>
+                    <input
+                      id="utec-name"
+                      name="name"
+                      type="text"
+                      placeholder="e.g. John Doe"
+                      required
+                      autoComplete="name"
+                      disabled={sending}
+                      aria-invalid={fieldErrors.name ? true : undefined}
+                      aria-describedby={fieldErrors.name ? "utec-name-error" : undefined}
+                      className={inputClass}
+                    />
+                    <FieldError id="utec-name-error" message={fieldErrors.name} />
+                  </div>
 
-              <label htmlFor="utec-email" className="block mb-1.5 text-sm font-semibold text-gray-700">Email Address</label>
-              <input id="utec-email" type="email" placeholder="john@domain.com" required autoComplete="email" className="w-full mb-4 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-jotofa-accent/40 focus:border-jotofa-accent" />
+                  <div>
+                    <label htmlFor="utec-email" className="block mb-1.5 text-sm font-semibold text-foreground">Email address</label>
+                    <input
+                      id="utec-email"
+                      name="email"
+                      type="email"
+                      placeholder="john@domain.com"
+                      required
+                      autoComplete="email"
+                      disabled={sending}
+                      aria-invalid={fieldErrors.email ? true : undefined}
+                      aria-describedby={fieldErrors.email ? "utec-email-error" : undefined}
+                      className={inputClass}
+                    />
+                    <FieldError id="utec-email-error" message={fieldErrors.email} />
+                  </div>
 
-              <label htmlFor="utec-phone" className="block mb-1.5 text-sm font-semibold text-gray-700">Phone Number</label>
-              <input id="utec-phone" type="tel" placeholder="+255 700 000 000" required autoComplete="tel" className="w-full mb-4 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-jotofa-accent/40 focus:border-jotofa-accent" />
+                  <div>
+                    <label htmlFor="utec-phone" className="block mb-1.5 text-sm font-semibold text-foreground">Phone number</label>
+                    <input
+                      id="utec-phone"
+                      name="phone"
+                      type="tel"
+                      placeholder="+255 700 000 000"
+                      required
+                      autoComplete="tel"
+                      disabled={sending}
+                      aria-invalid={fieldErrors.phone ? true : undefined}
+                      aria-describedby={fieldErrors.phone ? "utec-phone-error" : undefined}
+                      className={inputClass}
+                    />
+                    <FieldError id="utec-phone-error" message={fieldErrors.phone} />
+                  </div>
 
-              <label htmlFor="utec-message" className="block mb-1.5 text-sm font-semibold text-gray-700">Message</label>
-              <textarea id="utec-message" placeholder="Tell us about your telecom needs..." rows={4} className="w-full mb-5 px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-jotofa-accent/40 focus:border-jotofa-accent resize-vertical"></textarea>
+                  <div>
+                    <label htmlFor="utec-message" className="block mb-1.5 text-sm font-semibold text-foreground">What do you need?</label>
+                    <textarea
+                      id="utec-message"
+                      name="message"
+                      placeholder="Tell us what you would like a quote for"
+                      rows={4}
+                      required
+                      disabled={sending}
+                      aria-invalid={fieldErrors.message ? true : undefined}
+                      aria-describedby={fieldErrors.message ? "utec-message-error" : undefined}
+                      className={`${inputClass} resize-y`}
+                    />
+                    <FieldError id="utec-message-error" message={fieldErrors.message} />
+                  </div>
+                </div>
 
-              <button type="submit" className="w-full py-3 bg-jotofa-accent hover:bg-jotofa-accent-dark text-jotofa-navy font-semibold rounded transition-colors">
-                Send Request
-              </button>
+                {quoteStatus === "error" && quoteError && (
+                  <div
+                    role="alert"
+                    className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#B42318]/30 bg-[#FEF3F2] px-4 py-3 text-sm text-[#7A271A] dark:border-[#FDA29B]/40 dark:bg-[#FDA29B]/10 dark:text-[#FECDCA]"
+                  >
+                    <AlertCircle aria-hidden className="h-4 w-4 mt-0.5 shrink-0" />
+                    <p>{quoteError}</p>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className={`mt-6 w-full inline-flex items-center justify-center gap-2 py-3 rounded-full font-semibold transition-colors bg-jotofa-navy text-white hover:bg-jotofa-navy-deep dark:bg-white dark:text-jotofa-navy dark:hover:bg-white/90 disabled:opacity-70 disabled:cursor-wait cursor-pointer ${focusRing}`}
+                >
+                  {sending && <Loader2 aria-hidden className="w-4 h-4 animate-spin motion-reduce:animate-none" />}
+                  {sending ? "Sending..." : "Send request"}
+                </button>
               </form>
             )}
           </div>

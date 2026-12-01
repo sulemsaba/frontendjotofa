@@ -49,6 +49,11 @@ export interface FeaturedProduct {
   url: string;
 }
 
+/** Replace Unicode dashes (en/em dash, minus sign, etc.) with an ASCII hyphen. */
+function asciiDashes(text: string): string {
+  return text.replace(/[\u2010-\u2015\u2212]/g, "-");
+}
+
 export async function GET() {
   const limit = 8;
 
@@ -82,8 +87,8 @@ export async function GET() {
 
       return {
         id: p.id,
-        name: p.name,
-        code: p.code,
+        name: asciiDashes(p.name),
+        code: p.code ? asciiDashes(p.code) : p.code,
         image: p.product_image?.image_url ?? null,
         originPrice: origin,
         discountPrice: hasDiscount ? discount : null,

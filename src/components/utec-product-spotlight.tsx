@@ -1,10 +1,6 @@
-"use client";
-
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { ExternalLink, ArrowRight } from "lucide-react";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "./scroll-reveal";
-import { storeProductsPageUrl, productDetailUrl } from "@/lib/store-config";
+import { ExternalLink } from "lucide-react";
+import { productDetailUrl } from "@/lib/store-config";
 
 interface FeaturedProduct {
   id: string;
@@ -27,6 +23,9 @@ interface FeaturedProduct {
  * with spaces), REAL USD prices, and REAL deep-links to each product page on
  * the store. When the admin backend is ready, replace this constant with a
  * fetch from the managed spotlight table; the component below stays the same.
+ *
+ * The products sit on one white plate in light and dark mode, because the
+ * black radio cut-outs disappear on a navy background.
  */
 const SPOTLIGHT_PRODUCTS: FeaturedProduct[] = [
   {
@@ -64,101 +63,88 @@ const SPOTLIGHT_PRODUCTS: FeaturedProduct[] = [
   },
 ];
 
+/** Whole amounts show no decimals; TZS never shows decimals. */
 function formatPrice(value: number | null, currency: string): string | null {
   if (value == null) return null;
+  const digits = currency === "TZS" || Number.isInteger(value) ? 0 : 2;
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(value);
   } catch {
-    return `${currency} ${value}`;
+    return `${currency} ${value.toLocaleString("en-US")}`;
   }
 }
 
-function SpotlightCard({
+function SpotlightItem({
   product,
   index,
 }: {
   product: FeaturedProduct;
   index: number;
 }) {
-  const featured = index === 1;
   const origin = formatPrice(product.originPrice, product.currency);
   const discount = formatPrice(product.discountPrice, product.currency);
 
   return (
-    <StaggerItem key={product.id}>
-      <motion.article
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.08 * index, duration: 0.5, ease: "easeOut" }}
-        className={`group relative flex flex-col h-full md:pt-[240px] ${featured ? "md:z-10" : ""}`}
+    <li className="group flex flex-col px-6 sm:px-8 py-8 md:py-10">
+      {/* Image (decorative duplicate of the product link below) */}
+      <a
+        href={product.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        tabIndex={-1}
+        aria-hidden
+        className="relative block h-[220px] sm:h-[280px] lg:h-[320px] w-full"
       >
-        {/* Product image - pierces above the box on desktop; the middle card sits higher */}
+        <Image
+          src={product.image}
+          alt=""
+          fill
+          sizes="(max-width: 768px) 90vw, 30vw"
+          className="object-contain transition-transform duration-200 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          loading={index === 0 ? "eager" : "lazy"}
+        />
+      </a>
+
+      {/* Info */}
+      <div className="flex flex-col flex-1 mt-6">
+        <h3
+          className="text-base sm:text-lg font-semibold text-jotofa-navy leading-snug mb-2 md:min-h-[2lh]"
+          title={product.name}
+        >
+          {product.name}
+        </h3>
+
+        <p className="flex items-baseline gap-2 flex-wrap mb-5 tabular-nums">
+          {product.hasDiscount && discount ? (
+            <>
+              <span className="text-xl font-bold text-jotofa-navy">{discount}</span>
+              <span className="text-sm text-jotofa-navy/70 line-through">
+                <span className="sr-only">Was </span>
+                {origin}
+              </span>
+            </>
+          ) : (
+            <span className="text-xl font-bold text-jotofa-navy">{origin}</span>
+          )}
+        </p>
+
         <a
           href={product.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`View ${product.name} on the UTEC store`}
-          className={`relative block rounded-2xl overflow-hidden bg-secondary/40 border border-border transition-transform duration-300 group-hover:-translate-y-1 md:absolute md:left-0 md:right-0 ${
-            featured ? "md:-top-[170px] md:scale-[1.03]" : "md:-top-[120px]"
-          }`}
+          className="mt-auto self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border border-jotofa-navy/20 text-jotofa-navy hover:bg-jotofa-navy hover:text-white hover:border-jotofa-navy transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy focus-visible:ring-offset-2 focus-visible:ring-offset-white"
         >
-          <div className="relative h-[260px] sm:h-[300px] md:h-[300px] lg:h-[340px] w-full">
-            <Image
-              src={product.image}
-              alt={product.name}
-              fill
-              sizes="(max-width: 768px) 100vw, 33vw"
-              className="object-contain p-6 sm:p-8 transition-transform duration-500 group-hover:scale-[1.03]"
-              priority={index === 1}
-            />
-          </div>
-
-          {/* Discount badge */}
-          {product.hasDiscount && product.originPrice && product.discountPrice && (
-            <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-background/85 backdrop-blur text-foreground border border-border">
-              -{Math.round((1 - product.discountPrice / product.originPrice) * 100)}%
-            </span>
-          )}
+          View product
+          <span className="sr-only"> {product.name} on the UTEC store (opens in a new tab)</span>
+          <ExternalLink aria-hidden className="w-3.5 h-3.5" />
         </a>
-
-        {/* Info */}
-        <div className="flex flex-col flex-1 mt-5 md:mt-0">
-          <h3
-            className="text-base sm:text-lg font-semibold text-foreground leading-snug line-clamp-2 mb-2 min-h-[2.75rem]"
-            title={product.name}
-          >
-            {product.name}
-          </h3>
-
-          {/* Price */}
-          <div className="flex items-baseline gap-2 flex-wrap mb-5">
-            {product.hasDiscount ? (
-              <>
-                <span className="text-xl font-bold text-foreground">{discount}</span>
-                <span className="text-sm text-muted-foreground line-through">{origin}</span>
-              </>
-            ) : (
-              <span className="text-xl font-bold text-foreground">{origin ?? " "}</span>
-            )}
-          </div>
-
-          {/* Deep-link CTA */}
-          <a
-            href={product.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold bg-secondary text-foreground hover:bg-jotofa-navy hover:text-white transition-colors duration-300"
-          >
-            View Product
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
-      </motion.article>
-    </StaggerItem>
+      </div>
+    </li>
   );
 }
 
@@ -166,44 +152,31 @@ export function UtecProductSpotlight() {
   const products = SPOTLIGHT_PRODUCTS;
 
   return (
-    <section className="relative py-20 sm:py-24">
-      <div className="absolute inset-0 bg-background" />
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section
+      className="relative py-16 sm:py-20 bg-background border-t border-border"
+      aria-labelledby="utec-spotlight-heading"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <ScrollReveal className="text-center mb-16 md:mb-36">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-3">
-            Product Spotlight
+        <div className="mb-10 sm:mb-12 max-w-2xl">
+          <h2
+            id="utec-spotlight-heading"
+            className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-3"
+          >
+            Product spotlight
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-muted-foreground leading-relaxed">
             A hand-picked selection from the UTEC Solutions online store. Click
             any item to view full details and purchase on the store.
           </p>
-        </ScrollReveal>
-
-        {/* The box - product images pierce above its top edge on desktop */}
-        <div className="relative rounded-2xl border border-border bg-card px-5 sm:px-6 md:px-8 pt-6 md:pt-12 pb-6 md:pb-8">
-          <StaggerContainer
-            className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-6 lg:gap-8"
-            staggerDelay={0.1}
-          >
-            {products.map((p, i) => (
-              <SpotlightCard key={p.id} product={p} index={i} />
-            ))}
-          </StaggerContainer>
         </div>
 
-        {/* Browse-all CTA */}
-        <div className="mt-12 text-center">
-          <a
-            href={storeProductsPageUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-7 py-3 bg-jotofa-navy hover:bg-jotofa-navy-deep text-white font-semibold rounded-full transition-colors"
-          >
-            Browse All Products <ArrowRight className="w-4 h-4" />
-          </a>
-        </div>
+        {/* One white plate, products separated by hairlines */}
+        <ul className="grid grid-cols-1 md:grid-cols-3 rounded-2xl border border-border bg-white divide-y md:divide-y-0 md:divide-x divide-jotofa-navy/10">
+          {products.map((p, i) => (
+            <SpotlightItem key={p.id} product={p} index={i} />
+          ))}
+        </ul>
       </div>
     </section>
   );
