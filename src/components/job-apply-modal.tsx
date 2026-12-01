@@ -9,11 +9,8 @@ import {
   Clock,
   Upload,
   FileText,
-  Check,
   AlertCircle,
   Calendar,
-  AlertTriangle,
-  Trash2,
   Plus,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,6 +22,7 @@ import { submitApplication } from "@/lib/api";
 
 interface Job {
   id: string;
+  /** Present only for jobs loaded from the careers backend. Demo openings have none. */
   backendId?: string;
   title: string;
   category: string;
@@ -42,57 +40,100 @@ interface JobApplyModalProps {
 }
 
 /* ─────────────────────────────────────────────
-   HELPERS
+   DEADLINES (shared with the careers list)
    ───────────────────────────────────────────── */
 
-function formatDeadline(deadline: string) {
-  return new Date(deadline).toLocaleDateString("en-GB", {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Read a deadline ("YYYY-MM-DD" or an ISO timestamp) as a local calendar day. */
+function parseDeadlineDay(deadline: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(deadline);
+  const day = m
+    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    : new Date(deadline);
+  return Number.isNaN(day.getTime()) ? null : day;
+}
+
+export interface DeadlineInfo {
+  status: "open" | "urgent" | "closed";
+  daysLeft: number;
+  /** e.g. "15 December 2026" */
+  date: string;
+  /** e.g. "Closes 15 December 2026", "Closes in 3 days", "Applications closed" */
+  label: string;
+}
+
+/**
+ * Applications stay open through the whole deadline day, so a role closes
+ * only once that calendar day has passed.
+ */
+export function getDeadlineInfo(deadline?: string | null): DeadlineInfo | null {
+  if (!deadline) return null;
+  const day = parseDeadlineDay(deadline);
+  if (!day) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.round((day.getTime() - today.getTime()) / DAY_MS);
+  const date = day.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
-}
-
-function getDaysUntilDeadline(deadline: string): number {
-  const now = new Date();
-  const deadlineDate = new Date(deadline);
-  const diff = deadlineDate.getTime() - now.getTime();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  if (daysLeft < 0) {
+    return { status: "closed", daysLeft, date, label: "Applications closed" };
+  }
+  if (daysLeft <= 7) {
+    const label =
+      daysLeft === 0
+        ? "Closes today"
+        : daysLeft === 1
+          ? "Closes tomorrow"
+          : `Closes in ${daysLeft} days`;
+    return { status: "urgent", daysLeft, date, label };
+  }
+  return { status: "open", daysLeft, date, label: `Closes ${date}` };
 }
 
 /* ─────────────────────────────────────────────
-   DEADLINE BADGE (outside render)
+   STYLES + FILE RULES
    ───────────────────────────────────────────── */
 
-function DeadlineBadge({ deadline }: { deadline: string }) {
-  const daysUntil = getDaysUntilDeadline(deadline);
-  const isPassed = daysUntil < 0;
-  const isSoon = daysUntil >= 0 && daysUntil <= 7;
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent";
 
-  return (
-    <div
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${
-        isPassed
-          ? "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800"
-          : isSoon
-          ? "bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800"
-          : "bg-jotofa-accent/10 dark:bg-jotofa-accent/15 text-jotofa-accent-dark dark:text-jotofa-accent-light border border-jotofa-accent/25 dark:border-jotofa-accent/30"
-      }`}
-    >
-      {isPassed || isSoon ? (
-        <AlertTriangle className="w-3.5 h-3.5" />
-      ) : (
-        <Calendar className="w-3.5 h-3.5" />
-      )}
-      <span>
-        {isPassed
-          ? "Deadline passed"
-          : isSoon
-          ? `Closes in ${daysUntil} day${daysUntil !== 1 ? "s" : ""}`
-          : `Closes ${formatDeadline(deadline)}`}
-      </span>
-    </div>
-  );
+const inputBase = `w-full rounded-lg border bg-background text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent`;
+
+const primaryButton = `inline-flex items-center justify-center rounded-full bg-jotofa-navy px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-jotofa-navy-mid disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-jotofa-navy dark:hover:bg-white/90 ${focusRing} focus-visible:ring-offset-2 focus-visible:ring-offset-background`;
+
+const secondaryButton = `inline-flex items-center justify-center rounded-full border border-input px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary dark:hover:bg-white/10 ${focusRing}`;
+
+const uploadTile = `flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed transition-colors hover:bg-secondary/50 dark:hover:bg-white/5 ${focusRing}`;
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const DOC_TYPES = ["pdf", "doc", "docx"];
+const CERT_TYPES = ["pdf", "doc", "docx", "jpg", "jpeg", "png"];
+const HR_EMAIL = "info@jotofagroup.co.tz";
+
+/** Returns an error message, or "" when the file is acceptable. */
+function checkFile(file: File, types: string[]) {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  if (!types.includes(ext)) {
+    return `Upload a ${types
+      .map((t) => t.toUpperCase())
+      .join(", ")
+      .replace(/, ([^,]*)$/, " or $1")} file.`;
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    return `${file.name} is larger than 5 MB. Upload a smaller file.`;
+  }
+  return "";
+}
+
+function activateOnKey(e: React.KeyboardEvent<HTMLElement>) {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).click();
+  }
 }
 
 /* ─────────────────────────────────────────────
@@ -108,105 +149,234 @@ function FileUploadField({
   onFileRemove,
   error,
   helperText,
-  allowMultiple,
-  files,
-  onRemoveCertificate,
 }: {
   label: string;
   required?: boolean;
   accept: string;
   file?: File | null;
-  onFileChange?: (f: File) => void;
-  onFileRemove?: () => void;
+  onFileChange: (f: File) => void;
+  onFileRemove: () => void;
   error?: string;
   helperText: string;
-  allowMultiple?: boolean;
-  files?: File[];
-  onRemoveCertificate?: (index: number) => void;
 }) {
-  const displayFiles = allowMultiple && files ? files : file ? [file] : [];
-
   return (
     <div>
       {label && (
-        <label className="block text-xs font-medium text-foreground mb-1.5">
-          {label} {required && <span className="text-red-500">*</span>}
-        </label>
+        <span className="mb-1.5 block text-xs font-medium text-foreground">
+          {label} {required && <span className="text-red-600 dark:text-red-400">*</span>}
+        </span>
       )}
 
-      {displayFiles.length > 0 ? (
-        <div className="space-y-2">
-          {displayFiles.map((f, i) => (
-            <div
-              key={`file-${i}-${f.name}`}
-              className="flex items-center gap-3 p-3 rounded-lg border-2 border-jotofa-accent/40 bg-jotofa-accent/10 dark:bg-jotofa-accent/15"
-            >
-              <FileText className="w-4 h-4 text-jotofa-accent-dark dark:text-jotofa-accent-light shrink-0" />
-              <div className="min-w-0 flex-1">
-                <span className="text-sm font-medium text-foreground truncate block">
-                  {f.name}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  ({(f.size / 1024).toFixed(0)} KB)
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (allowMultiple && onRemoveCertificate) {
-                    onRemoveCertificate(i);
-                  } else if (onFileRemove) {
-                    onFileRemove();
-                  }
-                }}
-                className="w-6 h-6 rounded-full flex items-center justify-center text-muted-foreground hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 transition-colors shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-          {allowMultiple && (
-            <label tabIndex={0} className="flex items-center gap-2 p-2.5 rounded-lg border-2 border-dashed border-input cursor-pointer hover:bg-secondary/50 transition-colors" onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.target as HTMLElement).click(); } }}>
-              <Plus className="w-4 h-4 text-muted-foreground shrink-0" />
-              <span className="text-xs text-muted-foreground">Add another file</span>
-              <input
-                type="file"
-                accept={accept}
-                className="sr-only"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) onFileChange?.(f);
-                }}
-              />
-            </label>
-          )}
+      {file ? (
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/60 p-3 dark:border-white/15 dark:bg-white/5">
+          <FileText className="h-4 w-4 shrink-0 text-jotofa-navy dark:text-white" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {file.name}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {(file.size / 1024).toFixed(0)} KB
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onFileRemove}
+            aria-label={`Remove ${file.name}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-300 ${focusRing}`}
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       ) : (
         <label
           tabIndex={0}
-          className={`flex items-center gap-3 p-4 rounded-lg border-2 border-dashed cursor-pointer hover:bg-secondary/50 transition-colors ${
-            error ? "border-red-500" : "border-input"
-          }`}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.target as HTMLElement).click(); } }}
+          className={`${uploadTile} p-4 ${error ? "border-red-500" : "border-input"}`}
+          onKeyDown={activateOnKey}
         >
-          <Upload className="w-5 h-5 text-muted-foreground shrink-0" />
+          <Upload className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="text-sm text-muted-foreground">{helperText}</span>
           <input
             type="file"
             accept={accept}
             className="sr-only"
+            tabIndex={-1}
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) onFileChange?.(f);
+              e.target.value = "";
+              if (f) onFileChange(f);
             }}
           />
         </label>
       )}
 
-      {error && (
-        <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
-          <AlertCircle className="w-3 h-3" />
-          {error}
+      {error && <FieldError message={error} />}
+    </div>
+  );
+}
+
+function FieldError({ id, message }: { id?: string; message: string }) {
+  return (
+    <p id={id} className="mt-1 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+      <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
+      {message}
+    </p>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   CERTIFICATES FIELD (outside render)
+   ───────────────────────────────────────────── */
+
+function CertificatesField({
+  inputId,
+  files,
+  onAdd,
+  onRemove,
+  error,
+}: {
+  inputId: string;
+  files: File[];
+  onAdd: (f: File) => void;
+  onRemove: (index: number) => void;
+  error?: string;
+}) {
+  const picker = (
+    <input
+      id={inputId}
+      type="file"
+      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+      className="sr-only"
+      tabIndex={-1}
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) onAdd(f);
+      }}
+    />
+  );
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-medium text-foreground">
+        Academic Certificates
+      </span>
+      {files.length > 0 ? (
+        <div className="space-y-2">
+          {files.map((f, i) => (
+            <div
+              key={`cert-${i}-${f.name}`}
+              className="flex items-center gap-3 rounded-lg border border-border bg-secondary/60 p-2.5 dark:border-white/15 dark:bg-white/5"
+            >
+              <FileText className="h-4 w-4 shrink-0 text-jotofa-navy dark:text-white" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-foreground">
+                  {f.name}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {(f.size / 1024).toFixed(0)} KB
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onRemove(i)}
+                aria-label={`Remove ${f.name}`}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-300 ${focusRing}`}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          <label tabIndex={0} className={`${uploadTile} border-input p-2.5`} onKeyDown={activateOnKey}>
+            <Plus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="text-xs text-muted-foreground">Add another certificate</span>
+            {picker}
+          </label>
+        </div>
+      ) : (
+        <label tabIndex={0} className={`${uploadTile} border-input p-4`} onKeyDown={activateOnKey}>
+          <Upload className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="text-sm text-muted-foreground">
+            Upload certificates (PDF, DOC, DOCX, JPG or PNG, max 5 MB each)
+          </span>
+          {picker}
+        </label>
+      )}
+      {error && <FieldError message={error} />}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   JOB SUMMARY (outside render)
+   ───────────────────────────────────────────── */
+
+function JobSummarySidebar({ job }: { job: Job }) {
+  const deadline = getDeadlineInfo(job.deadline);
+  const rows = [
+    {
+      icon: MapPin,
+      label: "Location",
+      value: `${job.location}, Tanzania${job.remote ? " (remote)" : ""}`,
+    },
+    { icon: Briefcase, label: "Category", value: job.category },
+    { icon: Building2, label: "Company", value: job.company },
+    { icon: Clock, label: "Job type", value: job.type },
+  ];
+
+  return (
+    <dl className="space-y-3 self-start rounded-2xl border border-border bg-secondary/50 p-4 dark:border-white/15 dark:bg-white/5">
+      {rows.map(({ icon: Icon, label, value }) => (
+        <div key={label} className="flex items-start gap-2">
+          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <div>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-sm font-medium text-foreground">{value}</dd>
+          </div>
+        </div>
+      ))}
+      {deadline && (
+        <div className="flex items-start gap-2">
+          <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <div>
+            <dt className="text-xs text-muted-foreground">Deadline</dt>
+            <dd className="text-sm font-medium text-foreground">{deadline.date}</dd>
+            {deadline.status !== "open" && (
+              <dd
+                className={`text-sm font-semibold ${
+                  deadline.status === "closed"
+                    ? "text-red-700 dark:text-red-300"
+                    : "text-foreground"
+                }`}
+              >
+                {deadline.label}
+              </dd>
+            )}
+          </div>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function MobileJobSummary({ job }: { job: Job }) {
+  const deadline = getDeadlineInfo(job.deadline);
+  return (
+    <div className="mb-5 rounded-2xl border border-border bg-secondary/50 p-3 dark:border-white/15 dark:bg-white/5">
+      <p className="text-sm font-medium text-foreground">
+        {job.company} · {job.location}
+        {job.remote && " (remote)"} · {job.type}
+      </p>
+      {deadline && (
+        <p
+          className={`mt-1 text-xs ${
+            deadline.status === "closed"
+              ? "font-semibold text-red-700 dark:text-red-300"
+              : deadline.status === "urgent"
+                ? "font-semibold text-foreground"
+                : "text-muted-foreground"
+          }`}
+        >
+          {deadline.status === "open" ? deadline.label : `${deadline.label} (${deadline.date})`}
         </p>
       )}
     </div>
@@ -214,87 +384,65 @@ function FileUploadField({
 }
 
 /* ─────────────────────────────────────────────
-   JOB SUMMARY SIDEBAR (outside render)
+   NO ONLINE APPLICATION (closed or demo listing)
    ───────────────────────────────────────────── */
 
-function JobSummarySidebar({ job }: { job: Job }) {
-  return (
-    <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-secondary/50 dark:bg-jotofa-navy/30 border border-border">
-        <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
-          Position Summary
-        </h4>
-        <div className="space-y-3">
-          <div className="flex items-start gap-2">
-            <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <span className="text-xs text-muted-foreground">Location</span>
-              <p className="text-sm font-medium text-foreground">
-                {job.location}, Tanzania
-                {job.remote && (
-                  <span className="ml-1.5 text-xs text-jotofa-accent-dark dark:text-jotofa-accent-light font-medium">
-                    (Remote)
-                  </span>
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-2">
-            <Briefcase className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <span className="text-xs text-muted-foreground">Category</span>
-              <p className="text-sm font-medium text-foreground">{job.category}</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-2">
-            <Building2 className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <span className="text-xs text-muted-foreground">Company</span>
-              <p className="text-sm font-medium text-foreground">{job.company}</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-2">
-            <Clock className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <span className="text-xs text-muted-foreground">Job Type</span>
-              <p className="text-sm font-medium text-foreground">{job.type}</p>
-            </div>
-          </div>
-          {job.deadline && (
-            <div className="flex items-start gap-2">
-              <Calendar className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-              <div>
-                <span className="text-xs text-muted-foreground">Deadline</span>
-                <p className="text-sm font-medium text-foreground">{formatDeadline(job.deadline)}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-      {job.deadline && <DeadlineBadge deadline={job.deadline} />}
-    </div>
-  );
-}
+function NoOnlineApplication({
+  job,
+  closedOn,
+  onClose,
+}: {
+  job: Job;
+  /** Set when the deadline has passed; otherwise the listing has no backend. */
+  closedOn?: string;
+  onClose: () => void;
+}) {
+  const mailto = `mailto:${HR_EMAIL}?subject=${encodeURIComponent(
+    closedOn ? "CV for future openings" : `Application: ${job.title} - ${job.company}`
+  )}`;
 
-/* ─────────────────────────────────────────────
-   MOBILE JOB SUMMARY (outside render)
-   ───────────────────────────────────────────── */
-
-function MobileJobSummary({ job }: { job: Job }) {
   return (
-    <div className="space-y-3 mb-5">
-      <div className="flex items-center gap-3 p-3 rounded-2xl bg-secondary/50 dark:bg-jotofa-navy/30 border border-border">
-        <div className="flex-1 min-w-0">
-          <h4 className="text-sm font-semibold text-foreground truncate">
-            {job.title}
-          </h4>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {job.company} · {job.location}
-            {job.remote && " · Remote"} · {job.type}
-          </p>
-        </div>
+    <div className="max-w-xl">
+      <h3 className="text-lg font-bold text-foreground">
+        {closedOn ? "Applications for this role have closed" : "Apply by email"}
+      </h3>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        {closedOn ? (
+          <>
+            The deadline was {closedOn}. You can browse the other open positions,
+            or send your CV to{" "}
+            <a href={mailto} className={`font-medium text-foreground underline underline-offset-2 ${focusRing}`}>
+              {HR_EMAIL}
+            </a>{" "}
+            for future openings.
+          </>
+        ) : (
+          <>
+            Online applications are not available for this listing. To apply,
+            email your CV and a short cover note to{" "}
+            <a href={mailto} className={`font-medium text-foreground underline underline-offset-2 ${focusRing}`}>
+              {HR_EMAIL}
+            </a>{" "}
+            with the job title in the subject line.
+          </>
+        )}
+      </p>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        {closedOn ? (
+          <button type="button" onClick={onClose} className={primaryButton}>
+            Browse open positions
+          </button>
+        ) : (
+          <>
+            <a href={mailto} className={primaryButton}>
+              Email your application
+            </a>
+            <button type="button" onClick={onClose} className={secondaryButton}>
+              Close
+            </button>
+          </>
+        )}
       </div>
-      {job.deadline && <DeadlineBadge deadline={job.deadline} />}
     </div>
   );
 }
@@ -320,7 +468,52 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState("");
 
-  const isDeadlinePassed = job.deadline ? getDaysUntilDeadline(job.deadline) < 0 : false;
+  const deadline = getDeadlineInfo(job.deadline);
+  const isClosed = deadline?.status === "closed";
+  // Demo openings have no backend record, so the API could never accept an
+  // application for them. Never show a form that is bound to be rejected.
+  const isDemo = !job.backendId;
+  const canApplyOnline = !isClosed && !isDemo;
+
+  const setFieldError = useCallback((key: string, message: string) => {
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[key] = message;
+      else delete next[key];
+      return next;
+    });
+  }, []);
+
+  const acceptCv = useCallback(
+    (f: File) => {
+      const problem = checkFile(f, DOC_TYPES);
+      setFieldError("cv", problem);
+      if (!problem) setCvFile(f);
+    },
+    [setFieldError]
+  );
+
+  const acceptCoverLetter = useCallback(
+    (f: File) => {
+      const problem = checkFile(f, DOC_TYPES);
+      setFieldError("coverLetter", problem);
+      if (!problem) setCoverLetterFile(f);
+    },
+    [setFieldError]
+  );
+
+  const addCertificateFile = useCallback(
+    (f: File) => {
+      const problem = checkFile(f, CERT_TYPES);
+      setFieldError("certificates", problem);
+      if (!problem) setCertificateFiles((prev) => [...prev, f]);
+    },
+    [setFieldError]
+  );
+
+  const removeCertificateFile = useCallback((index: number) => {
+    setCertificateFiles((prev) => prev.filter((_, i) => i !== index));
+  }, []);
 
   const validate = useCallback(() => {
     const newErrors: Record<string, string> = {};
@@ -328,18 +521,17 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
     if (!formData.lastName.trim()) newErrors.lastName = "Last name is required";
     if (!formData.email.trim()) newErrors.email = "Email is required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email))
-      newErrors.email = "Invalid email address";
+      newErrors.email = "Enter a valid email address, for example name@example.com";
     if (!formData.phone.trim()) newErrors.phone = "Phone number is required";
-    if (!cvFile) newErrors.cv = "CV/Resume is required";
-    if (isDeadlinePassed) newErrors.deadline = "The application deadline has passed";
+    if (!cvFile) newErrors.cv = "Upload your CV or resume";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [formData, cvFile, isDeadlinePassed]);
+  }, [formData, cvFile]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!validate()) return;
+      if (!canApplyOnline || !validate()) return;
 
       setIsSubmitting(true);
       setSubmitError("");
@@ -361,12 +553,16 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
         await submitApplication(payload);
         setSubmitted(true);
       } catch (error) {
-        setSubmitError(error instanceof Error ? error.message : "Could not submit your application. Please try again.");
+        setSubmitError(
+          error instanceof Error && error.message !== "Failed to fetch"
+            ? error.message
+            : `Your application could not be sent. Check your connection and try again, or email it to ${HR_EMAIL}.`
+        );
       } finally {
         setIsSubmitting(false);
       }
     },
-    [certificateFiles, coverLetterFile, cvFile, formData, job.backendId, job.id, validate]
+    [canApplyOnline, certificateFiles, coverLetterFile, cvFile, formData, job.backendId, job.id, validate]
   );
 
   const handleReset = useCallback(() => {
@@ -388,7 +584,7 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
 
   const handleClose = useCallback(() => {
     onClose();
-    setTimeout(handleReset, 300);
+    setTimeout(handleReset, 200);
   }, [onClose, handleReset]);
 
   const modalPanelRef = useRef<HTMLDivElement>(null);
@@ -396,17 +592,18 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
     if (!isOpen) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = modalPanelRef.current;
-    // Move focus into modal shortly after open animation
-    const t = setTimeout(() => {
-      const first = panel?.querySelector<HTMLElement>('input, button, [tabindex]:not([tabindex="-1"])');
-      first?.focus();
-    }, 100);
+    const visibleFocusable = () =>
+      Array.from(
+        panel?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((el) => el.offsetParent !== null);
+    // Move focus into the modal shortly after the open animation
+    const t = setTimeout(() => visibleFocusable()[0]?.focus(), 100);
     const trap = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); handleClose(); return; }
       if (e.key !== "Tab" || !panel) return;
-      const focusable = panel.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
+      const focusable = visibleFocusable();
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -423,13 +620,8 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
     };
   }, [isOpen, handleClose]);
 
-  const addCertificateFile = useCallback((f: File) => {
-    setCertificateFiles((prev) => [...prev, f]);
-  }, []);
-
-  const removeCertificateFile = useCallback((index: number) => {
-    setCertificateFiles((prev) => prev.filter((_, i) => i !== index));
-  }, []);
+  const fieldClass = (key: string, padding: string) =>
+    `${inputBase} ${padding} ${errors[key] ? "border-red-500" : "border-input"}`;
 
   return (
     <AnimatePresence>
@@ -440,67 +632,81 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-[60] bg-black/60"
             onClick={handleClose}
           />
 
           {/* Modal */}
           <motion.div
-            initial={{ opacity: 0, y: 40, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 40, scale: 0.97 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="fixed inset-0 z-[61] flex items-center justify-center p-4"
             onClick={(e) => e.target === e.currentTarget && handleClose()}
             role="dialog"
             aria-modal="true"
-            aria-label={`Apply for ${job.title} at ${job.company}`}
+            aria-labelledby="job-apply-title"
           >
-            <div ref={modalPanelRef} className="relative w-full max-w-2xl lg:max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-jotofa-navy-deep shadow-2xl border border-border">
+            <div ref={modalPanelRef} className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-white shadow-[0_24px_60px_-12px_rgba(0,37,63,0.35)] dark:border-white/15 dark:bg-jotofa-navy-deep lg:max-w-4xl">
               {/* ─── Header ─── */}
-              <div className="sticky top-0 z-10 bg-white dark:bg-jotofa-navy-deep border-b border-border px-5 sm:px-6 py-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-foreground">
-                    {submitted ? "Application Submitted" : `Apply: ${job.title}`}
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-border bg-white px-5 py-4 dark:border-white/10 dark:bg-jotofa-navy-deep sm:px-6">
+                <div className="min-w-0">
+                  <h2 id="job-apply-title" className="text-lg font-bold text-foreground sm:text-xl">
+                    {submitted ? "Application submitted" : `Apply: ${job.title}`}
                   </h2>
                   {!submitted && (
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Req ID: {job.id} · {job.company}
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {!isDemo && `Req ID: ${job.id} · `}
+                      {job.company}
                     </p>
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={handleClose}
-                  className="w-11 h-11 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary dark:hover:bg-white/10 ${focusRing}`}
                   aria-label="Close"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 
               {/* ─── Content ─── */}
               {submitted ? (
                 /* ═══ SUCCESS STATE ═══ */
-                <div className="p-8 sm:p-12 text-center">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-jotofa-accent/10 dark:bg-jotofa-accent/15 mb-5">
-                    <Check className="w-8 h-8 text-jotofa-accent-dark dark:text-jotofa-accent-light" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">
-                    Thank you for applying!
+                <div className="p-8 text-center sm:p-12">
+                  <h3 className="mb-2 text-xl font-bold text-foreground">
+                    Thank you for applying
                   </h3>
-                  <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6 leading-relaxed">
+                  <p className="mx-auto mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">
                     Your application for <strong>{job.title}</strong> at{" "}
                     <strong>{job.company}</strong> has been received. Our HR team
                     will review it and get back to you soon.
                   </p>
-                  <div className="flex items-center justify-center gap-3">
-                    <button
-                      onClick={handleClose}
-                      className="px-6 py-2.5 text-sm font-semibold rounded-full bg-jotofa-navy text-white hover:bg-jotofa-navy-mid transition-colors"
-                    >
-                      Browse More Jobs
-                    </button>
+                  <button type="button" onClick={handleClose} className={primaryButton}>
+                    Browse more jobs
+                  </button>
+                </div>
+              ) : !canApplyOnline ? (
+                /* ═══ NO ONLINE APPLICATION ═══ */
+                <div className="p-5 sm:p-6">
+                  <div className="hidden gap-6 lg:grid lg:grid-cols-[280px_1fr]">
+                    <JobSummarySidebar job={job} />
+                    <NoOnlineApplication
+                      job={job}
+                      closedOn={isClosed ? deadline?.date : undefined}
+                      onClose={handleClose}
+                    />
+                  </div>
+                  <div className="lg:hidden">
+                    <MobileJobSummary job={job} />
+                    <NoOnlineApplication
+                      job={job}
+                      closedOn={isClosed ? deadline?.date : undefined}
+                      onClose={handleClose}
+                    />
                   </div>
                 </div>
               ) : (
@@ -510,63 +716,55 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                   <div className="hidden lg:grid lg:grid-cols-[280px_1fr] gap-6">
                     <JobSummarySidebar job={job} />
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} noValidate className="space-y-4">
                       {submitError && (
-                        <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800">
-                          <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-                          <span className="text-sm text-red-600 dark:text-red-400">{submitError}</span>
+                        <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/10">
+                          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" aria-hidden />
+                          <span className="text-sm text-red-700 dark:text-red-300">{submitError}</span>
                         </div>
                       )}
                       {/* First / Last Name */}
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="apply-firstName" className="block text-xs font-medium text-foreground mb-1.5">
-                            First Name <span className="text-red-500">*</span>
+                            First Name <span className="text-red-600 dark:text-red-400">*</span>
                           </label>
                           <input
                             id="apply-firstName"
                             type="text"
+                            autoComplete="given-name"
                             value={formData.firstName}
                             onChange={(e) =>
                               setFormData({ ...formData, firstName: e.target.value })
                             }
-                            className={`w-full px-3 py-2 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 focus:border-jotofa-navy/40 transition-all ${
-                              errors.firstName ? "border-red-500" : "border-input"
-                            }`}
+                            className={fieldClass("firstName", "px-3 py-2.5")}
                             placeholder="John"
                             aria-invalid={errors.firstName ? "true" : undefined}
                             aria-describedby={errors.firstName ? "apply-firstName-error" : undefined}
                           />
                           {errors.firstName && (
-                            <p id="apply-firstName-error" className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                              <AlertCircle className="w-3 h-3" />
-                              {errors.firstName}
-                            </p>
+                            <FieldError id="apply-firstName-error" message={errors.firstName} />
                           )}
                         </div>
                         <div>
                           <label htmlFor="apply-lastName" className="block text-xs font-medium text-foreground mb-1.5">
-                            Last Name <span className="text-red-500">*</span>
+                            Last Name <span className="text-red-600 dark:text-red-400">*</span>
                           </label>
                           <input
                             id="apply-lastName"
                             type="text"
+                            autoComplete="family-name"
                             value={formData.lastName}
                             onChange={(e) =>
                               setFormData({ ...formData, lastName: e.target.value })
                             }
-                            className={`w-full px-3 py-2 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 focus:border-jotofa-navy/40 transition-all ${
-                              errors.lastName ? "border-red-500" : "border-input"
-                            }`}
+                            className={fieldClass("lastName", "px-3 py-2.5")}
                             placeholder="Doe"
                             aria-invalid={errors.lastName ? "true" : undefined}
                             aria-describedby={errors.lastName ? "apply-lastName-error" : undefined}
                           />
                           {errors.lastName && (
-                            <p id="apply-lastName-error" className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                              <AlertCircle className="w-3 h-3" />
-                              {errors.lastName}
-                            </p>
+                            <FieldError id="apply-lastName-error" message={errors.lastName} />
                           )}
                         </div>
                       </div>
@@ -574,56 +772,44 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                       {/* Email */}
                       <div>
                         <label htmlFor="apply-email" className="block text-xs font-medium text-foreground mb-1.5">
-                          Email Address <span className="text-red-500">*</span>
+                          Email Address <span className="text-red-600 dark:text-red-400">*</span>
                         </label>
                         <input
                           id="apply-email"
                           type="email"
+                          autoComplete="email"
                           value={formData.email}
                           onChange={(e) =>
                             setFormData({ ...formData, email: e.target.value })
                           }
-                          className={`w-full px-3 py-2 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 focus:border-jotofa-navy/40 transition-all ${
-                            errors.email ? "border-red-500" : "border-input"
-                          }`}
+                          className={fieldClass("email", "px-3 py-2.5")}
                           placeholder="john.doe@email.com"
                           aria-invalid={errors.email ? "true" : undefined}
                           aria-describedby={errors.email ? "apply-email-error" : undefined}
                         />
-                        {errors.email && (
-                          <p id="apply-email-error" className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3" />
-                            {errors.email}
-                          </p>
-                        )}
+                        {errors.email && <FieldError id="apply-email-error" message={errors.email} />}
                       </div>
 
                       {/* Phone */}
                       <div>
                         <label htmlFor="apply-phone" className="block text-xs font-medium text-foreground mb-1.5">
-                          Phone Number <span className="text-red-500">*</span>
+                          Phone Number <span className="text-red-600 dark:text-red-400">*</span>
                         </label>
                         <input
                           id="apply-phone"
                           type="tel"
                           inputMode="tel"
+                          autoComplete="tel"
                           value={formData.phone}
                           onChange={(e) =>
                             setFormData({ ...formData, phone: e.target.value })
                           }
-                          className={`w-full px-3 py-2 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 focus:border-jotofa-navy/40 transition-all ${
-                            errors.phone ? "border-red-500" : "border-input"
-                          }`}
+                          className={fieldClass("phone", "px-3 py-2.5")}
                           placeholder="+255 7XX XXX XXX"
                           aria-invalid={errors.phone ? "true" : undefined}
                           aria-describedby={errors.phone ? "apply-phone-error" : undefined}
                         />
-                        {errors.phone && (
-                          <p id="apply-phone-error" className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3" />
-                            {errors.phone}
-                          </p>
-                        )}
+                        {errors.phone && <FieldError id="apply-phone-error" message={errors.phone} />}
                       </div>
 
                       {/* Location */}
@@ -638,7 +824,7 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                           onChange={(e) =>
                             setFormData({ ...formData, location: e.target.value })
                           }
-                          className="w-full px-3 py-2 rounded-lg border border-input text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 focus:border-jotofa-navy/40 transition-all"
+                          className={fieldClass("location", "px-3 py-2.5")}
                           placeholder="Dar es Salaam, Tanzania"
                         />
                       </div>
@@ -649,10 +835,10 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                         required
                         accept=".pdf,.doc,.docx"
                         file={cvFile}
-                        onFileChange={(f) => setCvFile(f)}
+                        onFileChange={acceptCv}
                         onFileRemove={() => setCvFile(null)}
                         error={errors.cv}
-                        helperText="Click to upload PDF, DOC, or DOCX (max 5MB)"
+                        helperText="Click to upload PDF, DOC, or DOCX (max 5 MB)"
                       />
 
                       {/* Cover Letter - Upload or Type */}
@@ -665,9 +851,10 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                             label=""
                             accept=".pdf,.doc,.docx"
                             file={coverLetterFile}
-                            onFileChange={(f) => setCoverLetterFile(f)}
+                            onFileChange={acceptCoverLetter}
                             onFileRemove={() => setCoverLetterFile(null)}
-                            helperText="Upload cover letter (PDF, DOC, or DOCX, max 5MB)"
+                            error={errors.coverLetter}
+                            helperText="Upload cover letter (PDF, DOC, or DOCX, max 5 MB)"
                           />
                           <div className="flex items-center gap-3">
                             <div className="flex-1 h-px bg-border" />
@@ -681,101 +868,26 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                               setFormData({ ...formData, coverLetterText: e.target.value })
                             }
                             rows={4}
-                            className="w-full px-3 py-2 rounded-lg border border-input text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 focus:border-jotofa-navy/40 transition-all resize-none"
+                            className={`${fieldClass("coverLetterText", "px-3 py-2.5")} resize-none`}
                             placeholder="Type your cover letter here..."
                           />
                         </div>
                       </div>
 
                       {/* Academic Certificates Upload */}
-                      <div>
-                        <label htmlFor="apply-certificates-desktop" className="block text-xs font-medium text-foreground mb-1.5">
-                          Academic Certificates
-                        </label>
-                        {certificateFiles.length > 0 ? (
-                          <div className="space-y-2">
-                            {certificateFiles.map((f, i) => (
-                              <div
-                                key={`cert-${i}-${f.name}`}
-                                className="flex items-center gap-3 p-2.5 rounded-lg border border-jotofa-accent/25 dark:border-jotofa-accent/30 bg-jotofa-accent/10 dark:bg-jotofa-accent/10"
-                              >
-                                <FileText className="w-4 h-4 text-jotofa-accent-dark dark:text-jotofa-accent-light shrink-0" />
-                                <div className="min-w-0 flex-1">
-                                  <span className="text-sm font-medium text-foreground truncate block">
-                                    {f.name}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    ({(f.size / 1024).toFixed(0)} KB)
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => removeCertificateFile(i)}
-                                  className="w-6 h-6 rounded-full flex items-center justify-center text-muted-foreground hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 transition-colors shrink-0"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ))}
-                            <label tabIndex={0} className="flex items-center gap-2 p-2.5 rounded-lg border-2 border-dashed border-input cursor-pointer hover:bg-secondary/50 transition-colors" onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.target as HTMLElement).click(); } }}>
-                              <Plus className="w-4 h-4 text-muted-foreground shrink-0" />
-                              <span className="text-xs text-muted-foreground">Add another certificate</span>
-                              <input
-                                type="file"
-                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                className="sr-only"
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) addCertificateFile(f);
-                                }}
-                              />
-                            </label>
-                          </div>
-                        ) : (
-                           <label
-                             tabIndex={0}
-                             className="flex items-center gap-3 p-4 rounded-lg border-2 border-dashed border-input cursor-pointer hover:bg-secondary/50 transition-colors"
-                             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.target as HTMLElement).click(); } }}
-                           >
-                            <Upload className="w-5 h-5 text-muted-foreground shrink-0" />
-                            <span className="text-sm text-muted-foreground">
-                              Upload academic certificates (PDF, DOC, DOCX, JPG, PNG, max 5MB each)
-                            </span>
-                            <input
-                              id="apply-certificates-desktop"
-                              type="file"
-                              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                              className="sr-only"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (f) addCertificateFile(f);
-                              }}
-                            />
-                          </label>
-                        )}
-                      </div>
-
-                      {/* Deadline error */}
-                      {errors.deadline && (
-                        <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800">
-                          <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                          <span className="text-sm text-red-600 dark:text-red-400">{errors.deadline}</span>
-                        </div>
-                      )}
+                      <CertificatesField
+                        inputId="apply-certificates-desktop"
+                        files={certificateFiles}
+                        onAdd={addCertificateFile}
+                        onRemove={removeCertificateFile}
+                        error={errors.certificates}
+                      />
 
                       <div className="flex items-center gap-3 pt-2">
-                        <button
-                          type="submit"
-                          disabled={isSubmitting || isDeadlinePassed}
-                          className="flex-1 py-3 text-sm font-semibold rounded-full bg-jotofa-navy text-white hover:bg-jotofa-navy-mid transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-                          {isSubmitting ? "Submitting..." : isDeadlinePassed ? "Deadline Passed" : "Submit Application"}
+                        <button type="submit" disabled={isSubmitting} className={`${primaryButton} flex-1`}>
+                          {isSubmitting ? "Submitting..." : "Submit Application"}
                         </button>
-                        <button
-                          type="button"
-                          onClick={handleClose}
-                          className="px-6 py-3 text-sm font-medium rounded-full border border-input text-foreground hover:bg-secondary transition-colors"
-                        >
+                        <button type="button" onClick={handleClose} className={secondaryButton}>
                           Cancel
                         </button>
                       </div>
@@ -786,105 +898,97 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                   <div className="lg:hidden">
                     <MobileJobSummary job={job} />
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} noValidate className="space-y-4">
                       {submitError && (
-                        <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800">
-                          <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-                          <span className="text-xs text-red-600 dark:text-red-400">{submitError}</span>
+                        <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/10">
+                          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" aria-hidden />
+                          <span className="text-xs text-red-700 dark:text-red-300">{submitError}</span>
                         </div>
                       )}
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label htmlFor="apply-firstName-m" className="block text-xs font-medium text-foreground mb-1">
-                            First Name <span className="text-red-500">*</span>
+                            First Name <span className="text-red-600 dark:text-red-400">*</span>
                           </label>
                           <input
                             id="apply-firstName-m"
                             type="text"
+                            autoComplete="given-name"
                             value={formData.firstName}
                             onChange={(e) =>
                               setFormData({ ...formData, firstName: e.target.value })
                             }
-                            className={`w-full px-3 py-2.5 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 transition-all ${
-                              errors.firstName ? "border-red-500" : "border-input"
-                            }`}
+                            className={fieldClass("firstName", "px-3 py-3")}
                             placeholder="John"
                             aria-invalid={errors.firstName ? "true" : undefined}
                             aria-describedby={errors.firstName ? "apply-firstName-m-error" : undefined}
                           />
                           {errors.firstName && (
-                            <p id="apply-firstName-m-error" className="text-xs text-red-500 mt-1">{errors.firstName}</p>
+                            <FieldError id="apply-firstName-m-error" message={errors.firstName} />
                           )}
                         </div>
                         <div>
                           <label htmlFor="apply-lastName-m" className="block text-xs font-medium text-foreground mb-1">
-                            Last Name <span className="text-red-500">*</span>
+                            Last Name <span className="text-red-600 dark:text-red-400">*</span>
                           </label>
                           <input
                             id="apply-lastName-m"
                             type="text"
+                            autoComplete="family-name"
                             value={formData.lastName}
                             onChange={(e) =>
                               setFormData({ ...formData, lastName: e.target.value })
                             }
-                            className={`w-full px-3 py-2.5 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 transition-all ${
-                              errors.lastName ? "border-red-500" : "border-input"
-                            }`}
+                            className={fieldClass("lastName", "px-3 py-3")}
                             placeholder="Doe"
                             aria-invalid={errors.lastName ? "true" : undefined}
                             aria-describedby={errors.lastName ? "apply-lastName-m-error" : undefined}
                           />
                           {errors.lastName && (
-                            <p id="apply-lastName-m-error" className="text-xs text-red-500 mt-1">{errors.lastName}</p>
+                            <FieldError id="apply-lastName-m-error" message={errors.lastName} />
                           )}
                         </div>
                       </div>
 
                       <div>
                         <label htmlFor="apply-email-m" className="block text-xs font-medium text-foreground mb-1">
-                          Email <span className="text-red-500">*</span>
+                          Email <span className="text-red-600 dark:text-red-400">*</span>
                         </label>
                         <input
                           id="apply-email-m"
                           type="email"
+                          autoComplete="email"
                           value={formData.email}
                           onChange={(e) =>
                             setFormData({ ...formData, email: e.target.value })
                           }
-                          className={`w-full px-3 py-2.5 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 transition-all ${
-                            errors.email ? "border-red-500" : "border-input"
-                          }`}
+                          className={fieldClass("email", "px-3 py-3")}
                           placeholder="john@email.com"
                           aria-invalid={errors.email ? "true" : undefined}
                           aria-describedby={errors.email ? "apply-email-m-error" : undefined}
                         />
-                        {errors.email && (
-                          <p id="apply-email-m-error" className="text-xs text-red-500 mt-1">{errors.email}</p>
-                        )}
+                        {errors.email && <FieldError id="apply-email-m-error" message={errors.email} />}
                       </div>
 
                       <div>
                         <label htmlFor="apply-phone-m" className="block text-xs font-medium text-foreground mb-1">
-                          Phone <span className="text-red-500">*</span>
+                          Phone <span className="text-red-600 dark:text-red-400">*</span>
                         </label>
                         <input
                           id="apply-phone-m"
                           type="tel"
                           inputMode="tel"
+                          autoComplete="tel"
                           value={formData.phone}
                           onChange={(e) =>
                             setFormData({ ...formData, phone: e.target.value })
                           }
-                          className={`w-full px-3 py-2.5 rounded-lg border text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 transition-all ${
-                            errors.phone ? "border-red-500" : "border-input"
-                          }`}
+                          className={fieldClass("phone", "px-3 py-3")}
                           placeholder="+255 7XX XXX XXX"
                           aria-invalid={errors.phone ? "true" : undefined}
                           aria-describedby={errors.phone ? "apply-phone-m-error" : undefined}
                         />
-                        {errors.phone && (
-                          <p id="apply-phone-m-error" className="text-xs text-red-500 mt-1">{errors.phone}</p>
-                        )}
+                        {errors.phone && <FieldError id="apply-phone-m-error" message={errors.phone} />}
                       </div>
 
                       {/* CV/Resume Upload */}
@@ -893,10 +997,10 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                         required
                         accept=".pdf,.doc,.docx"
                         file={cvFile}
-                        onFileChange={(f) => setCvFile(f)}
+                        onFileChange={acceptCv}
                         onFileRemove={() => setCvFile(null)}
                         error={errors.cv}
-                        helperText="Upload PDF/DOC (max 5MB)"
+                        helperText="Upload PDF, DOC or DOCX (max 5 MB)"
                       />
 
                       {/* Cover Letter */}
@@ -909,9 +1013,10 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                             label=""
                             accept=".pdf,.doc,.docx"
                             file={coverLetterFile}
-                            onFileChange={(f) => setCoverLetterFile(f)}
+                            onFileChange={acceptCoverLetter}
                             onFileRemove={() => setCoverLetterFile(null)}
-                            helperText="Upload cover letter (PDF, DOC, DOCX)"
+                            error={errors.coverLetter}
+                            helperText="Upload cover letter (PDF, DOC or DOCX)"
                           />
                           <div className="flex items-center gap-3">
                             <div className="flex-1 h-px bg-border" />
@@ -925,91 +1030,23 @@ export function JobApplyModal({ job, isOpen, onClose }: JobApplyModalProps) {
                               setFormData({ ...formData, coverLetterText: e.target.value })
                             }
                             rows={3}
-                            className="w-full px-3 py-2.5 rounded-lg border border-input text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-jotofa-navy/20 transition-all resize-none"
+                            className={`${fieldClass("coverLetterText", "px-3 py-3")} resize-none`}
                             placeholder="Type your cover letter here..."
                           />
                         </div>
                       </div>
 
                       {/* Academic Certificates */}
-                      <div>
-                        <label htmlFor="apply-certificates-mobile" className="block text-xs font-medium text-foreground mb-1">
-                          Academic Certificates
-                        </label>
-                        {certificateFiles.length > 0 ? (
-                          <div className="space-y-2">
-                            {certificateFiles.map((f, i) => (
-                              <div
-                                key={`cert-m-${i}-${f.name}`}
-                                className="flex items-center gap-2 p-2 rounded-lg border border-jotofa-accent/25 dark:border-jotofa-accent/30 bg-jotofa-accent/10 dark:bg-jotofa-accent/10"
-                              >
-                                <FileText className="w-4 h-4 text-jotofa-accent-dark dark:text-jotofa-accent-light shrink-0" />
-                                <div className="min-w-0 flex-1">
-                                  <span className="text-xs font-medium text-foreground truncate block">
-                                    {f.name}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => removeCertificateFile(i)}
-                                  className="w-5 h-5 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 transition-colors shrink-0"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              </div>
-                            ))}
-                            <label tabIndex={0} className="flex items-center gap-2 p-2 rounded-lg border-2 border-dashed border-input cursor-pointer hover:bg-secondary/50 transition-colors">
-                              <Plus className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                              <span className="text-xs text-muted-foreground">Add more</span>
-                              <input
-                                type="file"
-                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                className="sr-only"
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) addCertificateFile(f);
-                                }}
-                              />
-                            </label>
-                          </div>
-                        ) : (
-                           <label
-                             tabIndex={0}
-                             className="flex items-center gap-2 p-3 rounded-lg border-2 border-dashed border-input cursor-pointer hover:bg-secondary/50 transition-colors"
-                             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.target as HTMLElement).click(); } }}
-                           >
-                            <Upload className="w-4 h-4 text-muted-foreground shrink-0" />
-                            <span className="text-xs text-muted-foreground">
-                              Upload certificates (PDF, DOCX, JPG, PNG)
-                            </span>
-                            <input
-                              id="apply-certificates-mobile"
-                              type="file"
-                              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                              className="sr-only"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (f) addCertificateFile(f);
-                              }}
-                            />
-                          </label>
-                        )}
-                      </div>
+                      <CertificatesField
+                        inputId="apply-certificates-mobile"
+                        files={certificateFiles}
+                        onAdd={addCertificateFile}
+                        onRemove={removeCertificateFile}
+                        error={errors.certificates}
+                      />
 
-                      {/* Deadline error */}
-                      {errors.deadline && (
-                        <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800">
-                          <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                          <span className="text-xs text-red-600 dark:text-red-400">{errors.deadline}</span>
-                        </div>
-                      )}
-
-                      <button
-                        type="submit"
-                        disabled={isSubmitting || isDeadlinePassed}
-                        className="w-full py-3 text-sm font-semibold rounded-full bg-jotofa-navy text-white hover:bg-jotofa-navy-mid transition-colors disabled:opacity-60"
-                      >
-                        {isSubmitting ? "Submitting..." : isDeadlinePassed ? "Deadline Passed" : "Submit Application"}
+                      <button type="submit" disabled={isSubmitting} className={`${primaryButton} w-full`}>
+                        {isSubmitting ? "Submitting..." : "Submit Application"}
                       </button>
                     </form>
                   </div>
