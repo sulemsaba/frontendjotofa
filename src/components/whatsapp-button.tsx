@@ -16,7 +16,7 @@ export function WhatsAppButton() {
 
   return (
     <motion.a
-      href="https://wa.me/255794974996"
+      href="https://wa.me/255773383800"
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
@@ -26,7 +26,7 @@ export function WhatsAppButton() {
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
     >
-      <WhatsAppIcon className="w-6 h-6 text-white" />
+      <WhatsAppIcon className="w-6 h-6 text-jotofa-navy" />
     </motion.a>
   );
 }

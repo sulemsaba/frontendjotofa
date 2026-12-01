@@ -55,7 +55,7 @@ const accentClasses: Record<
                          • high-contrast primary CTA - "Visit Website"
                            (UTEC store) or "Explore Entity" (internal route)
      3. Group impact     massive aggregate data counters band (5+ Subsidiaries,
-                         12,000+ Employees, 50+ Global Offices, 25+ Years) with
+                         500+ Employees, 10,000+ Clients, 10+ Years) with
                          scroll-triggered count-up animation
      4. Footer           already global; CTA band at top captures investor /
                          partner / job-seeker inquiries
@@ -176,7 +176,7 @@ function Counter({
     const controls = animate(0, to, {
       duration,
       ease: [0.16, 1, 0.3, 1],
-      onUpdate: (v) => setVal(Math.floor(v)),
+      onUpdate: (v) => setVal(Math.round(v)),
     });
     return () => controls.stop();
   }, [inView, to, duration]);
@@ -310,24 +310,24 @@ const impactStats: ImpactStat[] = [
   },
   {
     icon: Users,
-    value: 12000,
+    value: 500,
     suffix: "+",
     label: "Employees",
-    descriptor: "Skilled professionals nationwide",
+    descriptor: "Skilled professionals across Tanzania",
   },
   {
     icon: Globe2,
-    value: 50,
+    value: 10000,
     suffix: "+",
-    label: "Global Offices",
-    descriptor: "Across Tanzania and East Africa",
+    label: "Clients Served",
+    descriptor: "Businesses and households in Tanzania",
   },
   {
     icon: Award,
-    value: 25,
+    value: 10,
     suffix: "+",
     label: "Years of Impact",
-    descriptor: "Trusted since 2001",
+    descriptor: "Serving Tanzania since 2015",
   },
 ];
 
@@ -402,14 +402,13 @@ function ContactCTA() {
   return (
     <section className="section-py border-t border-border">
       <div className="container text-center">
-        <div className="eyebrow mb-4">Ready to Partner?</div>
         <h2 className="h2 text-foreground mb-4 max-w-2xl mx-auto">
           Interested in our services?{" "}
           Let&rsquo;s talk.
         </h2>
         <p className="lead mb-8 max-w-xl mx-auto">
-          From ICT to security and cleaning - JOTOFA Group delivers
-          excellence under one trusted roof.
+          From ICT and telecom to cleaning and staffing - JOTOFA Group
+          delivers excellence under one trusted roof.
         </p>
         <PageLink
           page="contact"

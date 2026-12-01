@@ -22,7 +22,7 @@ export function FloatingActions() {
   };
 
   return (
-    <div className="fixed bottom-5 right-4 z-40 flex items-center gap-3 md:bottom-6 md:right-6 md:gap-4">
+    <div className="fixed bottom-5 right-4 z-30 flex items-center gap-3 md:bottom-6 md:right-6 md:gap-4">
       <AnimatePresence>
         {showBackToTop && (
           <motion.button

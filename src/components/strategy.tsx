@@ -168,7 +168,6 @@ export function Strategy() {
 
     {/* Testimonials */}
     <TestimonialSlider
-      eyebrow="Investor & Partner Voices"
       title={<>What Investors & Partners Say</>}
       subtitle="Why strategic partners and investors back JOTOFA Group's regional growth strategy."
       testimonials={strategyTestimonials}

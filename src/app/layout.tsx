@@ -102,9 +102,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={openSans.variable} suppressHydrationWarning>
       <body
-        className={`${openSans.variable} antialiased bg-background text-foreground`}
+        className="antialiased bg-background text-foreground"
       >
         {/* Skip-to-content link - first focusable element for keyboard users (WCAG 2.4.1) */}
         <a

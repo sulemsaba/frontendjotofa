@@ -96,7 +96,6 @@ export function CleaningPage() {
 
       {/* Testimonials */}
       <TestimonialSlider
-        eyebrow="Cleaning Client Stories"
         title={<>What Our Cleaning Clients Say</>}
         subtitle="From office towers to lodges - why organizations across Tanzania choose JOTOFA Cleaning & Maids."
         testimonials={cleaningTestimonials}

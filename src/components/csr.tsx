@@ -171,7 +171,6 @@ export function CSR() {
 
     {/* Testimonials */}
     <TestimonialSlider
-      eyebrow="Community Voices"
       title={<>What Our Community Partners Say</>}
       subtitle="Real impact, told by the schools, health partners, and communities we serve."
       testimonials={csrTestimonials}

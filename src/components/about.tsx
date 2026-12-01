@@ -73,12 +73,6 @@ const timeline: Milestone[] = [
     description:
       "Completed our three-pillar ecosystem by connecting skilled talent with opportunity across Tanzania.",
   },
-  {
-    year: "2024",
-    title: "Regional Expansion",
-    description:
-      "Extended operations into Kenya and Uganda, bringing our integrated service model to the broader East African market.",
-  },
 ];
 
 interface Value {
@@ -92,7 +86,7 @@ const values: Value[] = [
   { icon: Lightbulb, title: "Innovation", description: "Cutting-edge technology solving real problems" },
   { icon: Star, title: "Excellence", description: "Highest standards in everything we do" },
   { icon: Link2, title: "Unity", description: "Three arms, one unified vision" },
-  { icon: Globe, title: "Impact", description: "Empowering communities across East Africa" },
+  { icon: Globe, title: "Impact", description: "Empowering communities across Tanzania" },
 ];
 
 interface EcoSubsidiary {
@@ -142,7 +136,6 @@ const stats: Stat[] = [
   { number: "500+", label: "Dedicated Employees" },
   { number: "10k+", label: "Clients Served" },
   { number: "24/7", label: "Operational Support" },
-  { number: "3", label: "Countries Served" },
 ];
 
 /* ─── Sections ─── */

@@ -145,7 +145,7 @@ export function UTECPage() {
         </div>
       </section>
 
-      {/* Why UTEC — media + multi-column content */}
+      {/* Why UTEC - media + multi-column content */}
       <MediaMultiCol
         image="/images/subsidiaries/utec.jpg"
         imageAlt="UTEC Solutions team at work"
@@ -205,7 +205,6 @@ export function UTECPage() {
 
       {/* Testimonials */}
       <TestimonialSlider
-        eyebrow="UTEC Client Stories"
         title={<>What UTEC Clients Say</>}
         subtitle="Real outcomes from organizations that transformed their operations with UTEC Solutions."
         testimonials={utecTestimonials}

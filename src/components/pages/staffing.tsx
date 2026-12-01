@@ -96,7 +96,6 @@ export function StaffingPage() {
 
       {/* Testimonials */}
       <TestimonialSlider
-        eyebrow="Staffing Client Stories"
         title={<>What Our HR Clients Say</>}
         subtitle="Why Tanzanian employers rely on Staffing & Labour Supply for talent, payroll, and workforce management."
         testimonials={staffingTestimonials}

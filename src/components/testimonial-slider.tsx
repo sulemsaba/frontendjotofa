@@ -1,73 +1,37 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
 import { ScrollReveal } from "./scroll-reveal";
 import type { Testimonial } from "@/lib/testimonials-data";
 
 interface TestimonialSliderProps {
-  eyebrow?: string;
   title: React.ReactNode;
   subtitle?: string;
   testimonials: Testimonial[];
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Simple filmstrip carousel: one row of cards that slides one step at a time.
-   The centre card is highlighted; the previous / next peek on each side. Two
-   cloned cards on each end make the loop seamless - when a slide lands on a
-   clone, we jump (without animation) to the matching real card, so it just
-   keeps sliding the same direction forever. No fly-across, no resize.
+   Filmstrip carousel: one row of cards that slides one step at a time. The
+   centre card is highlighted; the neighbours peek on each side. Two cloned
+   cards on each end make the loop seamless - when a slide lands on a clone we
+   jump (without animation) to the matching real card.
+
+   Sizing is pure CSS: the frame is a size container and the track derives the
+   card width and offset from container units (cqw), so the row is centred
+   correctly from the server-rendered first paint, before any JavaScript runs
+   (the home page hydrates this chunk late). Cards grow with their quote: no
+   fixed height, no truncation.
    ────────────────────────────────────────────────────────────────────────── */
-export function TestimonialSlider({
-  eyebrow = "Client Voices",
-  title,
-  subtitle,
-  testimonials,
-}: TestimonialSliderProps) {
+export function TestimonialSlider({ title, subtitle, testimonials }: TestimonialSliderProps) {
   const n = testimonials.length;
   const looped = n > 1;
   const CLONES = 2; // per side - enough for the neighbour peek at the seams
 
-  // ── Responsive sizing (centre card + peek of the neighbours) ──
-  const [dims, setDims] = useState({ cardW: 300, cardH: 168, gap: 16, viewport: 360 });
-  useEffect(() => {
-    const update = () => {
-      const vw = window.innerWidth;
-      let cardW: number, gap: number, viewport: number;
-      if (vw >= 1024) {
-        gap = 28;
-        const available = Math.min(vw - 64, 1320);
-        cardW = Math.max(320, Math.min(440, (available - 2 * gap) / 3));
-        viewport = Math.round(cardW * 3 + gap * 2);
-      } else if (vw >= 768) {
-        gap = 22;
-        const peek = 72;
-        const available = Math.min(vw - 48, 920);
-        cardW = Math.max(300, Math.min(440, available - 2 * gap - 2 * peek));
-        viewport = Math.min(available, cardW + 2 * gap + 2 * peek);
-      } else {
-        gap = 12;
-        const peek = 46;
-        const available = vw - 32;
-        cardW = Math.max(224, Math.min(348, available - 2 * gap - 2 * peek));
-        viewport = Math.min(available, cardW + 2 * gap + 2 * peek);
-      }
-      setDims({ cardW, cardH: Math.round(cardW * 0.56), gap, viewport });
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
+  const frameRef = useRef<HTMLDivElement>(null);
 
   // ── Build the filmstrip: [clones of the tail] + real + [clones of the head] ──
   const slides: Testimonial[] = looped
-    ? [
-        ...testimonials.slice(n - CLONES),
-        ...testimonials,
-        ...testimonials.slice(0, CLONES),
-      ]
+    ? [...testimonials.slice(n - CLONES), ...testimonials, ...testimonials.slice(0, CLONES)]
     : testimonials;
   const firstReal = looped ? CLONES : 0;
   const lastReal = looped ? CLONES + n - 1 : n - 1;
@@ -76,14 +40,21 @@ export function TestimonialSlider({
   const [animate, setAnimate] = useState(true);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [autoOn, setAutoOn] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const startX = useRef(0);
   const movedRef = useRef(false);
-  const rootRef = useRef<HTMLDivElement>(null);
 
-  const step = dims.cardW + dims.gap;
-  const baseX = dims.viewport / 2 - (pos * step + dims.cardW / 2);
-  const translateX = baseX + (dragging ? dragX : 0);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onChange = () => setReducedMotion(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Centre card `pos` in the frame: 50cqw - half a card - pos * (card + gap).
+  const translate = `translateX(calc(50cqw - var(--card-w) / 2 - ${pos} * (var(--card-w) + var(--gap)) + ${dragging ? dragX : 0}px))`;
 
   const goNext = useCallback(() => { setAnimate(true); setPos((p) => p + 1); }, []);
   const goPrev = useCallback(() => { setAnimate(true); setPos((p) => p - 1); }, []);
@@ -95,7 +66,6 @@ export function TestimonialSlider({
     if (pos > lastReal) { setAnimate(false); setPos(pos - n); }
     else if (pos < firstReal) { setAnimate(false); setPos(pos + n); }
   };
-  // Re-enable the animation on the frame after a silent jump.
   useEffect(() => {
     if (!animate) {
       const id = requestAnimationFrame(() => setAnimate(true));
@@ -105,26 +75,16 @@ export function TestimonialSlider({
 
   const activeReal = looped ? (((pos - firstReal) % n) + n) % n : pos;
 
-  // ── Autoplay (pauses on hover / interaction) ──
+  // ── Autoplay: off for reduced motion, paused on hover, focus or touch ──
   useEffect(() => {
-    if (!autoOn || !looped) return;
+    if (paused || reducedMotion || !looped) return;
     const id = setInterval(goNext, 7000);
     return () => clearInterval(id);
-  }, [autoOn, looped, goNext]);
+  }, [paused, reducedMotion, looped, goNext]);
 
-  // ── Keyboard ──
+  // ── Horizontal trackpad scroll navigates ──
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") goPrev();
-      if (e.key === "ArrowRight") goNext();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [goNext, goPrev]);
-
-  // ── Mouse-wheel / trackpad: horizontal-intent scroll navigates (kept). ──
-  useEffect(() => {
-    const el = rootRef.current;
+    const el = frameRef.current;
     if (!el) return;
     let lock = false;
     const onWheel = (e: WheelEvent) => {
@@ -132,7 +92,7 @@ export function TestimonialSlider({
       e.preventDefault();
       if (lock) return;
       lock = true;
-      setAutoOn(false);
+      setPaused(true);
       if (e.deltaX > 0) goNext();
       else goPrev();
       window.setTimeout(() => { lock = false; }, 400);
@@ -144,7 +104,7 @@ export function TestimonialSlider({
   // ── Drag / swipe ──
   const onDown = (x: number) => {
     setDragging(true);
-    setAutoOn(false);
+    setPaused(true);
     startX.current = x;
     movedRef.current = false;
     setDragX(0);
@@ -158,7 +118,7 @@ export function TestimonialSlider({
   const onUp = () => {
     if (!dragging) return;
     setDragging(false);
-    const t = dims.cardW * 0.2;
+    const t = (frameRef.current?.clientWidth ?? 360) * 0.12;
     if (dragX > t) goPrev();
     else if (dragX < -t) goNext();
     setDragX(0);
@@ -168,33 +128,32 @@ export function TestimonialSlider({
 
   return (
     <section
-      className="relative py-12 sm:py-16"
-      onMouseEnter={() => setAutoOn(false)}
-      onMouseLeave={() => setAutoOn(true)}
+      className="relative py-14 sm:py-20 bg-background"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
     >
-      <div className="absolute inset-0 bg-background" />
-      <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-jotofa-accent/15 to-transparent" />
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <ScrollReveal className="text-center mb-10 sm:mb-14">
-          {eyebrow && (
-            <div className="text-xs font-semibold uppercase tracking-widest text-jotofa-accent mb-3">
-              {eyebrow}
-            </div>
-          )}
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground mb-4">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <ScrollReveal className="text-center mb-10 sm:mb-12">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground text-balance">
             {title}
           </h2>
           {subtitle && (
-            <p className="mx-auto max-w-2xl text-muted-foreground text-lg">{subtitle}</p>
+            <p className="mx-auto mt-4 max-w-2xl text-muted-foreground text-base sm:text-lg text-pretty">{subtitle}</p>
           )}
         </ScrollReveal>
 
         <div
-          ref={rootRef}
+          ref={frameRef}
           role="region"
           aria-roledescription="carousel"
-          aria-label="Client testimonials"
+          aria-label="Client testimonials - use the left and right arrow keys to move"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") { e.preventDefault(); setPaused(true); goPrev(); }
+            if (e.key === "ArrowRight") { e.preventDefault(); setPaused(true); goNext(); }
+          }}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
           onMouseDown={(e) => { e.preventDefault(); onDown(e.clientX); }}
           onMouseMove={(e) => onMove(e.clientX)}
           onMouseUp={onUp}
@@ -202,89 +161,69 @@ export function TestimonialSlider({
           onTouchStart={(e) => onDown(e.touches[0].clientX)}
           onTouchMove={(e) => onMove(e.touches[0].clientX)}
           onTouchEnd={onUp}
-          className="overflow-hidden select-none"
-          style={{ maxWidth: dims.viewport, margin: "0 auto", touchAction: "pan-y", cursor: dragging ? "grabbing" : "grab" }}
+          onTouchCancel={onUp}
+          className="@container overflow-hidden select-none rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+          style={{ touchAction: "pan-y", cursor: dragging ? "grabbing" : "grab" }}
         >
           <div
-            className="flex"
+            className="flex items-stretch gap-[var(--gap)] [--gap:12px] [--card-w:calc(100cqw-72px)] @min-[640px]:[--gap:20px] @min-[640px]:[--card-w:min(460px,calc(100cqw-168px))] @min-[960px]:[--gap:24px] @min-[960px]:[--card-w:calc((100cqw-48px)/3)]"
             onTransitionEnd={handleTransitionEnd}
             style={{
-              gap: dims.gap,
-              transform: `translateX(${translateX}px)`,
+              transform: translate,
               transition: animate && !dragging ? "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)" : "none",
-              willChange: "transform",
             }}
           >
             {slides.map((t, i) => {
               const isCenter = i === pos;
               return (
-                <div
+                <figure
                   key={i}
-                  className="relative flex-shrink-0 rounded-[20px] overflow-hidden"
+                  aria-hidden={!isCenter}
+                  className="flex-shrink-0 flex flex-col justify-between gap-6 rounded-[20px] p-6 sm:p-7 bg-jotofa-navy text-white dark:bg-jotofa-navy-card dark:border dark:border-white/10"
                   style={{
-                    width: dims.cardW,
-                    height: dims.cardH,
-                    opacity: isCenter ? 1 : 0.55,
+                    width: "var(--card-w)",
+                    opacity: isCenter ? 1 : 0.5,
                     transition: "opacity 0.4s ease",
                   }}
                   onClick={() => { if (!movedRef.current && !isCenter && looped) goToReal(((i - firstReal) % n + n) % n); }}
                 >
-                  <div className="absolute inset-0 bg-jotofa-navy-deep">
-                    <Image
-                      src={`/images/showcase/${t.company.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30)}.jpg`}
-                      alt=""
-                      fill
-                      sizes="(max-width: 768px) 348px, (max-width: 1024px) 440px, 440px"
-                      className="object-cover opacity-80"
-                    />
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-br from-jotofa-navy via-jotofa-navy-deep to-jotofa-navy" />
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background:
-                        "linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.15)), linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.4))",
-                    }}
-                  />
-                  <div className="absolute inset-0 flex flex-col justify-between p-5">
-                    <div className="text-white text-base sm:text-lg font-medium leading-snug line-clamp-3">
-                      &ldquo;{t.quote}&rdquo;
+                  <blockquote className="text-base sm:text-[17px] leading-relaxed text-white/95 text-pretty">
+                    &ldquo;{t.quote}&rdquo;
+                  </blockquote>
+                  <figcaption className="border-t border-white/15 pt-4">
+                    <div className="font-semibold text-sm text-white">{t.role}</div>
+                    <div className="text-sm text-white/75">
+                      {t.client}, {t.location}
                     </div>
-                    <div>
-                      <div className="text-white font-semibold text-sm mb-1.5">{t.company}</div>
-                      <div className="flex items-center gap-2 text-white/90 text-sm font-medium">
-                        <span>Read case study</span>
-                        <ArrowUpRight className="w-4 h-4" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                  </figcaption>
+                </figure>
               );
             })}
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2 mt-6" role="tablist" aria-label="Testimonial navigation">
-          {testimonials.map((t, i) => (
-            <button
-              key={`${t.name}-${t.company}-dot-${i}`}
-              type="button"
-              onClick={() => goToReal(i)}
-              aria-label={`Go to testimonial ${i + 1}: ${t.name}`}
-              aria-selected={i === activeReal}
-              role="tab"
-              className="group/dot"
-            >
-              <span
-                className={`block rounded-full transition-all duration-300 ${
-                  i === activeReal
-                    ? "w-8 h-3 bg-jotofa-navy dark:bg-white"
-                    : "w-3 h-3 bg-jotofa-navy/25 dark:bg-white/25 group-hover/dot:bg-jotofa-navy/50 dark:group-hover/dot:bg-white/50"
-                }`}
-              />
-            </button>
-          ))}
-        </div>
+        {looped && (
+          <div className="flex items-center justify-center gap-1 mt-6">
+            {testimonials.map((t, i) => (
+              <button
+                key={`dot-${i}`}
+                type="button"
+                onClick={() => { setPaused(true); goToReal(i); }}
+                aria-label={`Show testimonial ${i + 1} of ${n}: ${t.role}, ${t.client}`}
+                aria-current={i === activeReal ? "true" : undefined}
+                className="group/dot grid place-items-center h-8 w-8 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent"
+              >
+                <span
+                  className={`block rounded-full transition-all duration-300 ${
+                    i === activeReal
+                      ? "w-6 h-2.5 bg-jotofa-navy dark:bg-white"
+                      : "w-2.5 h-2.5 bg-jotofa-navy/30 dark:bg-white/30 group-hover/dot:bg-jotofa-navy/60 dark:group-hover/dot:bg-white/60"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

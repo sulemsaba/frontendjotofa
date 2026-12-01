@@ -495,7 +495,8 @@
 .form-group input::placeholder,
 .form-group textarea::placeholder,
 .form-group select:invalid {
-  color: var(--color-jotofa-text-muted);
+  /* muted-foreground: 5.6:1 on the page background (the old #999DA0 was 2.6:1) */
+  color: var(--muted-foreground);
 }
 
 .form-group input:focus,
@@ -888,7 +889,7 @@
 .dark .contact-form input::placeholder,
 .dark .contact-form textarea::placeholder,
 .dark .contact-form select:invalid {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .dark .contact-form input:focus,

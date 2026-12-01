@@ -87,7 +87,7 @@ const subsidiaryHeroData: Record<
     logo: "/images/jotofa-logo-dark.png",
     heroImage: "/images/jotofa-hero-1.jpeg",
       stats: [
-        { label: "Employees", value: "1,200+" },
+        { label: "Employees", value: "500+" },
         { label: "Subsidiaries", value: "3" },
         { label: "Country", value: "Tanzania" },
       ],
@@ -134,7 +134,7 @@ const subsidiaryHeroData: Record<
     logo: "/images/jotofa-logo-dark.png",
     heroImage: "/images/jotofa-hero-1.jpeg",
     stats: [
-      { label: "Employees", value: "1,200+" },
+      { label: "Employees", value: "500+" },
       { label: "Subsidiaries", value: "3" },
       { label: "Country", value: "Tanzania" },
     ],

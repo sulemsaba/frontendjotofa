@@ -1,11 +1,18 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Client testimonials.
+
+   Client organisations and individuals are deliberately NOT named: a quote
+   only carries a name once that client has approved it in writing. Each
+   entry shows the person's role and a generic description of the client.
+   ────────────────────────────────────────────────────────────────────────── */
+
 export interface Testimonial {
   quote: string;
-  name: string;
+  /** Job title of the person quoted, e.g. "Facilities Manager". */
   role: string;
-  company: string;
+  /** Generic, non-identifying client description, e.g. "Commercial office tower". */
+  client: string;
   location: string;
-  rating: number; // 1-5
-  initials: string; // 1-2 letters shown in the avatar
 }
 
 /* Group-level testimonials - used on the home page */
@@ -13,66 +20,23 @@ export const homeTestimonials: Testimonial[] = [
   {
     quote:
       "JOTOFA Group has been a trusted partner for over six years. Their diversified expertise means we can rely on a single group for ICT, security, and facility services - saving us time, cost, and coordination overhead.",
-    name: "Amir Saidi",
     role: "Chief Operations Officer",
-    company: "Mzuzu Holdings Ltd",
+    client: "Holding company",
     location: "Dar es Salaam",
-    rating: 5,
-    initials: "AS",
   },
   {
     quote:
       "What sets JOTOFA apart is their consistency. Whether it is a cleaning contract in Mwanza or a network installation in Dodoma, the quality and professionalism is identical. They behave like a true national partner.",
-    name: "Fatma Mcharo",
     role: "Procurement Director",
-    company: "Kilimanjaro Trading Co.",
+    client: "Trading company",
     location: "Arusha",
-    rating: 5,
-    initials: "FM",
   },
   {
     quote:
       "We chose JOTOFA because they understand the Tanzanian business environment. Their team is responsive, their reporting is transparent, and they genuinely invest in long-term relationships.",
-    name: "Joseph Mrema",
     role: "Managing Director",
-    company: "Tanga Coast Trading",
+    client: "Trading company",
     location: "Tanga",
-    rating: 5,
-    initials: "JM",
-  },
-];
-
-/* About page - long-term partners and senior stakeholders */
-export const aboutTestimonials: Testimonial[] = [
-  {
-    quote:
-      "I have watched JOTOFA grow from a small Dar es Salaam operation into a multi-sector group. Their discipline, governance, and commitment to local talent development have not wavered - that is rare.",
-    name: "Dr. Rehema Kimaro",
-    role: "Board Advisor",
-    company: "East Africa Business Council",
-    location: "Dar es Salaam",
-    rating: 5,
-    initials: "RK",
-  },
-  {
-    quote:
-      "Over eight years of partnership, JOTOFA has delivered every promise. Their leadership team is accessible, accountable, and refreshingly straightforward - exactly what you want in a long-term partner.",
-    name: "Hassan Kileo",
-    role: "Chief Executive Officer",
-    company: "Ubungo Industrial Group",
-    location: "Dar es Salaam",
-    rating: 5,
-    initials: "HK",
-  },
-  {
-    quote:
-      "JOTOFA's commitment to Tanzania goes beyond business. They employ locally, train locally, and source locally wherever possible. That kind of commitment builds real economic value.",
-    name: "Grace Mollel",
-    role: "Programs Director",
-    company: "Tanzania Chamber of Commerce",
-    location: "Dodoma",
-    rating: 5,
-    initials: "GM",
   },
 ];
 
@@ -81,32 +45,23 @@ export const strategyTestimonials: Testimonial[] = [
   {
     quote:
       "JOTOFA's strategic roadmap is one of the clearest I have seen from a mid-sized East African group. Their disciplined approach to capital allocation and regional expansion gives us real confidence as an investor.",
-    name: "David Ochieng",
     role: "Investment Partner",
-    company: "Savannah Capital Partners",
-    location: "Nairobi, Kenya",
-    rating: 5,
-    initials: "DO",
+    client: "Investment firm",
+    location: "Nairobi",
   },
   {
     quote:
       "Their decision to verticalize across ICT, cleaning, and staffing creates real moats. Each subsidiary feeds the others - and that integrated model is hard to replicate.",
-    name: "Asha Mwakyusa",
     role: "Senior Analyst",
-    company: "Twiga Equity Research",
+    client: "Equity research firm",
     location: "Dar es Salaam",
-    rating: 5,
-    initials: "AM",
   },
   {
     quote:
       "We partnered with JOTOFA on a regional expansion initiative. Their governance, reporting cadence, and risk discipline are at the level of much larger groups - impressive for their size.",
-    name: "Markus Berghoff",
     role: "Regional Director",
-    company: "Hanseatic Frontier Fund",
-    location: "Frankfurt, Germany",
-    rating: 5,
-    initials: "MB",
+    client: "Investment fund",
+    location: "Frankfurt",
   },
 ];
 
@@ -115,32 +70,23 @@ export const csrTestimonials: Testimonial[] = [
   {
     quote:
       "JOTOFA's scholarship program put three of our top students through university. They did not just write a cheque - they mentored the students and offered internships. That is real social investment.",
-    name: "Headmaster Joseph Lyimo",
     role: "Head Teacher",
-    company: "Mbezi Beach Secondary School",
+    client: "Secondary school",
     location: "Dar es Salaam",
-    rating: 5,
-    initials: "JL",
   },
   {
     quote:
       "When our district needed a community health screening drive, JOTOFA showed up with staff, transport, and supplies within a week. Their speed of response to community needs is unmatched.",
-    name: "Nurse Salma Komba",
     role: "District Health Coordinator",
-    company: "Bagamoyo District Hospital",
-    location: "Bagamoyo",
-    rating: 5,
-    initials: "SK",
+    client: "District hospital",
+    location: "Pwani Region",
   },
   {
     quote:
       "The tree-planting drive JOTOFA ran in our ward changed how young people here think about the environment. Two years later, the trees are growing - and so is a generation of environmental stewards.",
-    name: "Ezekiel Mbwana",
     role: "Ward Executive Officer",
-    company: "Mkuranga Ward",
+    client: "Ward office",
     location: "Pwani Region",
-    rating: 5,
-    initials: "EM",
   },
 ];
 
@@ -149,32 +95,23 @@ export const utecTestimonials: Testimonial[] = [
   {
     quote:
       "UTEC redesigned our entire campus network - fiber backbone, Wi-Fi coverage, and a unified VoIP system. Downtime has dropped from weekly outages to zero in eight months. Truly transformational.",
-    name: "Eng. Peter Mushi",
     role: "IT Manager",
-    company: "Dodoma University College",
+    client: "University college",
     location: "Dodoma",
-    rating: 5,
-    initials: "PM",
   },
   {
     quote:
       "We migrated 14 branches to UTEC's cloud infrastructure with zero data loss and no customer-facing downtime. Their migration playbook and 24/7 support team are best-in-class in East Africa.",
-    name: "Zainab Hassan",
     role: "Chief Technology Officer",
-    company: "Meru Microfinance Bank",
+    client: "Microfinance bank",
     location: "Arusha",
-    rating: 5,
-    initials: "ZH",
   },
   {
     quote:
       "After a ransomware scare, UTEC's cybersecurity team did a full audit, deployed endpoint protection, and trained our staff. Six months later, we passed our compliance audit on the first try.",
-    name: "Hamisi Mwakalukwa",
     role: "Operations Director",
-    company: "Coastal Insurance Ltd",
+    client: "Insurance company",
     location: "Dar es Salaam",
-    rating: 5,
-    initials: "HM",
   },
 ];
 
@@ -183,66 +120,23 @@ export const cleaningTestimonials: Testimonial[] = [
   {
     quote:
       "We outsourced daily cleaning for our 9-floor office tower to JOTOFA. Their team is uniformed, ID-badged, supervised, and trained on safety. Our tenant complaints dropped to near zero.",
-    name: "Sarah Mlay",
     role: "Facilities Manager",
-    company: "PSPF Commercial Plaza",
+    client: "Commercial office tower",
     location: "Dar es Salaam",
-    rating: 5,
-    initials: "SM",
   },
   {
     quote:
       "After our factory renovation, JOTOFA's post-construction crew cleaned 4,500 m² of floor, machinery, and ducts in three days. The site was ready for production on schedule. Excellent work.",
-    name: "Eng. Frank Lissu",
     role: "Plant Manager",
-    company: "Morogoro Ceramics Ltd",
+    client: "Manufacturing plant",
     location: "Morogoro",
-    rating: 5,
-    initials: "FL",
   },
   {
     quote:
       "JOTOFA's housekeeping team runs our 42-room lodge year-round. Linen, rooms, common areas, and kitchen - all spotless, every day, every season. Our guest reviews have never been better.",
-    name: "Anna Shirima",
     role: "General Manager",
-    company: "Lake Manyara Lodge",
+    client: "Safari lodge",
     location: "Manyara",
-    rating: 5,
-    initials: "AS",
-  },
-];
-
-/* Security - corporate and event clients */
-export const securityTestimonials: Testimonial[] = [
-  {
-    quote:
-      "JOTOFA guards our headquarters and three branch sites. Their officers are vetted, trained, supervised, and rotated regularly. Incident reports are detailed and on time - exactly what audit requires.",
-    name: "Josephat Komba",
-    role: "Head of Security",
-    company: "National Insurance Corporation",
-    location: "Dar es Salaam",
-    rating: 5,
-    initials: "JK",
-  },
-  {
-    quote:
-      "We hosted a 4,000-person conference and contracted JOTEFA for the full security plan - access control, perimeter, VIP protection, and CCTV monitoring. Zero incidents across three days.",
-    name: "Lilian Massawe",
-    role: "Event Director",
-    company: "East Africa Trade Expo",
-    location: "Dar es Salaam",
-    rating: 5,
-    initials: "LM",
-  },
-  {
-    quote:
-      "Their 24/7 control room monitors our 26 cameras and alarm system. When a perimeter breach was attempted at 02:14, their response team was on-site in 7 minutes. That is real protection.",
-    name: "Hamza Mrisho",
-    role: "Operations Manager",
-    company: "Kigamboni Free Port",
-    location: "Dar es Salaam",
-    rating: 5,
-    initials: "HM",
   },
 ];
 
@@ -251,31 +145,22 @@ export const staffingTestimonials: Testimonial[] = [
   {
     quote:
       "We needed 80 trained warehouse workers in 10 days for a seasonal peak. JOTOFA delivered 84 - vetted, inducted, and ready. Their payroll and compliance handling saved us weeks of admin.",
-    name: "Emanuel Kessy",
     role: "Human Resources Director",
-    company: "Tanga Cement PLC",
+    client: "Manufacturing company",
     location: "Tanga",
-    rating: 5,
-    initials: "EK",
   },
   {
     quote:
       "JOTOFA handled our entire payroll for 240 contracted staff across 6 sites for two years. Tax, NSSF, allowances, payslips - all accurate, all on time, zero complaints from staff.",
-    name: "Penina Mwakagenda",
     role: "Finance Manager",
-    company: "Southern Highlands Tea Company",
+    client: "Agricultural company",
     location: "Mbeya",
-    rating: 5,
-    initials: "PM",
   },
   {
     quote:
       "When we needed a Plant Manager urgently, JOTOFA's executive search team presented three qualified candidates in two weeks. We hired one and he has been excellent. Real recruitment expertise.",
-    name: "Joseph Shekiwa",
     role: "Managing Director",
-    company: "Coastal Bottlers Ltd",
+    client: "Beverage manufacturer",
     location: "Dar es Salaam",
-    rating: 5,
-    initials: "JS",
   },
 ];

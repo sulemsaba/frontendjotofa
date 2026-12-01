@@ -24,8 +24,8 @@ const businessItems = [
   { id: "staffing", label: "Staffing & Labour", description: "Workforce Solutions Partner", page: "staffing" as PageId, image: "/images/staffing.png", icon: Users },
 ];
 
-const PHONE_NUMBER = "0794 974 996";
-const PHONE_TEL = "+255794974996";
+const PHONE_NUMBER = "0773 383 800";
+const PHONE_TEL = "+255773383800";
 
 interface NavItem { id: PageId; label: string; hasDropdown?: "subsidiaries"; }
 
