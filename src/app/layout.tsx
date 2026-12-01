@@ -8,6 +8,14 @@ import { RouteProgress } from "@/components/route-progress";
 import { JsonLd } from "@/components/json-ld";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_TITLE,
+  RSS_ALTERNATE,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 
 // Non-critical chrome: only matters after a scroll (floating actions) or when a
 // toast fires. Code-split so their JS is deferred off the critical path.
@@ -28,44 +36,41 @@ const openSans = localFont({
   weight: "300 800",
 });
 
+// Site-wide defaults. Each page sets its own title, description, canonical and
+// share card through `pageMetadata()` (src/lib/seo.ts). No canonical here on
+// purpose: a root canonical of "/" is inherited by any page that forgets its
+// own and tells Google that page is a duplicate of the homepage.
 export const metadata: Metadata = {
-  metadataBase: new URL("https://jotofagroup.co.tz"),
-  title: "JOTOFA GROUP | Delivering Excellence Across Industries",
-  description:
-    "JOTOFA GROUP is a diversified Tanzanian holding company delivering excellence across industries through ICT, cleaning, and staffing solutions.",
-  authors: [{ name: "JOTOFA GROUP" }],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  publisher: SITE_NAME,
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
   },
   alternates: {
-    canonical: "/",
+    types: RSS_ALTERNATE,
   },
   openGraph: {
-    title: "JOTOFA GROUP | Delivering Excellence Across Industries",
-    description:
-      "A diversified Tanzanian holding company delivering excellence across industries through ICT, cleaning, and staffing solutions.",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     type: "website",
-    siteName: "JOTOFA GROUP",
-    url: "https://jotofagroup.co.tz",
-    images: [
-      {
-        url: "https://jotofagroup.co.tz/images/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "JOTOFA GROUP - Delivering Excellence Across Industries",
-      },
-    ],
+    siteName: SITE_NAME,
+    locale: "en_TZ",
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "JOTOFA GROUP | Delivering Excellence Across Industries",
-    description:
-      "A diversified Tanzanian holding company delivering excellence across industries through ICT, cleaning, and staffing solutions.",
-    images: [
-      "https://jotofagroup.co.tz/images/og-image.jpg",
-    ],
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [{ url: DEFAULT_OG_IMAGE.url, alt: DEFAULT_OG_IMAGE.alt }],
   },
   robots: {
     index: true,
@@ -117,7 +122,7 @@ export default function RootLayout({
         >
           <PageProvider>
             <RouteProgress />
-            {/* JSON-LD structured data   Organization, WebSite, BreadcrumbList */}
+            {/* JSON-LD structured data - Organization, WebSite, BreadcrumbList */}
             <JsonLd />
             <Navbar />
             {/* overflow-x-clip: contains stray horizontal overflow (e.g. the
@@ -137,9 +142,11 @@ export default function RootLayout({
         {/* Noscript fallback for users with JS disabled */}
         <noscript>
           <div className="p-8 text-center text-jotofa-navy" style={{ fontFamily: "system-ui, sans-serif" }}>
-            <h1 className="text-2xl mb-2 font-bold">
+            {/* Not an <h1>: HTML parsers count <noscript> headings, which gave
+                every page a duplicate "JOTOFA GROUP" h1. */}
+            <p className="text-2xl mb-2 font-bold">
               JOTOFA GROUP
-            </h1>
+            </p>
             <p>
               This website requires JavaScript to run. Please enable JavaScript
               or contact us at{" "}

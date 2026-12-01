@@ -19,14 +19,15 @@ export function UnifyingExcellence() {
               JOTOFA Group
             </div>
 
-            <h1
+            {/* h2: the hero owns the page's single h1. */}
+            <h2
               className="font-semibold leading-[1.05] tracking-tight text-white mb-8"
               style={{ fontSize: "clamp(2.4rem, 5.5vw, 4.25rem)" }}
             >
               Unifying Excellence.
               <br />
               Empowering Growth.
-            </h1>
+            </h2>
 
             <p className="text-white/80 text-base sm:text-lg leading-relaxed max-w-md mb-10">
               Three specialized sectors. One shared commitment to quality, integrity, and lasting impact across Tanzania and East Africa.

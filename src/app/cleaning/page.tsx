@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { CleaningPage } from "@/components/pages/cleaning";
 
-export const metadata: Metadata = {
-  title: "Cleaning & Facility Management",
+export const metadata: Metadata = pageMetadata({
+  title: "Professional Cleaning Services in Tanzania",
   description:
-    "JOTOFA Cleaning delivers professional cleaning, janitorial, and facility management services for commercial and residential clients across Tanzania. Reliable, eco-friendly, and certified.",
-  openGraph: {
-    title: "Cleaning & Facility Management | JOTOFA GROUP",
-    description:
-      "Professional cleaning, janitorial, and facility management services for commercial and residential clients across Tanzania.",
-    images: [{ url: "/images/cleaning.webp", width: 1200, height: 630, alt: "JOTOFA Cleaning - Facility Management" }],
+    "JOTOFA Cleaning & Maids delivers commercial, residential and industrial cleaning, specialized sanitization, staffed housekeeping and post-construction cleanup.",
+  path: "/cleaning",
+  image: {
+    url: "/images/og/cleaning.jpg",
+    width: 1200,
+    height: 630,
+    alt: "JOTOFA Cleaning & Maids - professional cleaning services",
   },
-};
+});
 
 export default function CleaningPageRoute() {
   return (
-    <main className="flex-1 pt-14 sm:pt-16">
+    <div className="flex-1 pt-14 sm:pt-16">
       <CleaningPage />
-    </main>
+    </div>
   );
 }

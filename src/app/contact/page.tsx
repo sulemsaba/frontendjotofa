@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Contact } from "@/components/contact";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact Us",
   description:
-    "Get in touch with JOTOFA GROUP - reach our team for inquiries about ICT solutions, cleaning services, security services, staffing, or general business partnerships in Tanzania and East Africa.",
-  openGraph: {
-    title: "Contact Us - JOTOFA GROUP",
-    description:
-      "Get in touch with our team for inquiries about any of our services or business partnerships across East Africa.",
-    images: [{ url: "/images/jotofa-hero-3.webp", width: 1200, height: 630, alt: "Contact JOTOFA GROUP" }],
-  },
-};
+    "Contact JOTOFA GROUP at HT House, Ubungo, Dar es Salaam. Call 0773 383 800 or email info@jotofagroup.co.tz for ICT, cleaning or staffing enquiries.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (
-    <main className="flex-1 pt-14 sm:pt-16 bg-background">
+    <div className="flex-1 pt-14 sm:pt-16 bg-background">
       <Contact />
-    </main>
+    </div>
   );
 }

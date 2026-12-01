@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { UTECPage } from "@/components/pages/utec";
 
-export const metadata: Metadata = {
-  title: "UTEC Solutions - ICT Services",
+export const metadata: Metadata = pageMetadata({
+  title: "UTEC Solutions: ICT, Security & Solar",
   description:
-    "UTEC Solutions, a JOTOFA GROUP subsidiary, delivers cutting-edge ICT services in Tanzania - including network infrastructure, smart city solutions, 5G deployment, and digital transformation for businesses.",
-  openGraph: {
-    title: "UTEC Solutions - ICT Services | JOTOFA GROUP",
-    description:
-      "Delivering cutting-edge ICT services including network infrastructure, smart city solutions, and digital transformation in Tanzania.",
-    images: [{ url: "/images/utec.webp", width: 1200, height: 630, alt: "UTEC Solutions - ICT Services" }],
+    "UTEC Solutions, a JOTOFA GROUP company, supplies two-way radio systems, security and safety installations, ICT services and solar solutions across Tanzania.",
+  path: "/utec",
+  image: {
+    url: "/images/og/utec.jpg",
+    width: 1200,
+    height: 630,
+    alt: "UTEC Solutions - ICT and telecommunications",
   },
-};
+});
 
 export default function UTECPageRoute() {
   return (
-    <main className="flex-1 pt-14 sm:pt-16">
+    <div className="flex-1 pt-14 sm:pt-16">
       <UTECPage />
-    </main>
+    </div>
   );
 }

@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { About } from "@/components/about";
-import { WhatsAppButton } from "@/components/whatsapp-button";
-import { BackToTopButton } from "@/components/back-to-top-button";
 
-export const metadata: Metadata = {
-  title: "About Us",
+export const metadata: Metadata = pageMetadata({
+  title: "About Us: Our Story, Mission & Leadership",
   description:
-    "Learn about JOTOFA GROUP - our mission, vision, leadership, and the story behind Tanzania's premier diversified holding company with three industry-leading subsidiaries.",
-  openGraph: {
-    title: "About JOTOFA GROUP",
-    description:
-      "Learn about our mission, vision, and the story behind Tanzania's premier diversified holding company.",
-    images: [{ url: "/images/jotofa-hero-1.webp", width: 1200, height: 630, alt: "About JOTOFA GROUP" }],
-  },
-};
+    "Since 2015, JOTOFA GROUP has grown into a Tanzanian holding company with three subsidiaries in ICT, cleaning and staffing. Meet our leadership and mission.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
-    <main className="flex-1 pt-14 sm:pt-16">
+    <div className="flex-1 pt-14 sm:pt-16">
       <About />
-    </main>
+    </div>
   );
 }

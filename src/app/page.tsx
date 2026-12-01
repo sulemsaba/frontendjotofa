@@ -1,7 +1,20 @@
+import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { Hero } from "@/components/hero";
 import { UnifyingExcellence } from "@/components/unifying-excellence";
 import { homeTestimonials } from "@/lib/testimonials-data";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    path: "/",
+    socialTitle: "JOTOFA GROUP | Delivering Excellence Across Industries",
+  }),
+  // The homepage title is already complete; skip the "| JOTOFA GROUP" template.
+  title: { absolute: DEFAULT_TITLE },
+};
 
 /* ──────────────────────────────────────────────────────────────────────────
    Home route (`/`) - SERVER component shell.
@@ -25,7 +38,7 @@ const NewsSection = dynamic(() =>
 
 export default function Home() {
   return (
-    <main className="flex-1">
+    <div className="flex-1">
       <Hero />
       <UnifyingExcellence />
       <EcosystemShowcase />
@@ -36,6 +49,6 @@ export default function Home() {
         testimonials={homeTestimonials}
       />
       <NewsSection />
-    </main>
+    </div>
   );
 }

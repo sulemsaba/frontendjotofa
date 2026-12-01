@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { CSR } from "@/components/csr";
 
-export const metadata: Metadata = {
-  title: "CSR Initiatives",
+export const metadata: Metadata = pageMetadata({
+  title: "CSR & Community Impact",
   description:
-    "JOTOFA GROUP is committed to making a positive impact - explore our corporate social responsibility initiatives including reforestation, community development, and sustainability programs across Tanzania.",
-  openGraph: {
-    title: "CSR Initiatives - JOTOFA GROUP",
-    description:
-      "Explore our corporate social responsibility initiatives including reforestation, community development, and sustainability programs.",
-    images: [{ url: "/images/cleaning.webp", width: 1200, height: 630, alt: "JOTOFA GROUP CSR" }],
-  },
-};
+    "How JOTOFA GROUP gives back: supporting students, community health programmes, environmental conservation and tree planting in communities across Tanzania.",
+  path: "/csr",
+});
 
 export default function CSRPage() {
   return (
-    <main className="flex-1 pt-14 sm:pt-16">
+    <div className="flex-1 pt-14 sm:pt-16">
       <CSR />
-    </main>
+    </div>
   );
 }
