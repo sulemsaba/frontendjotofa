@@ -1,187 +1,331 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Send, CheckCircle2, MapPin, Phone, Mail, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ScrollReveal } from "./scroll-reveal";
-import { submitContact } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, CheckCircle2, Loader2 } from "lucide-react";
+
+/* Values posted as `subsidiary` to /api/contact (the route maps them to labels). */
+const ENQUIRY_OPTIONS = [
+  { value: "utec", label: "UTEC Solutions (ICT & telecom)" },
+  { value: "cleaning", label: "Cleaning & Maids" },
+  { value: "staffing", label: "Staffing & Labour" },
+  { value: "careers", label: "Careers" },
+  { value: "general", label: "General enquiry" },
+] as const;
+
+const ADDRESS = "HT House, 2nd Floor, Simu 2000 Road, Ubungo, P.O. Box 75075, Dar es Salaam";
+const HOURS = "Mon - Fri, 8:00am - 6:00pm";
+const MAP_QUERY = "HT House, Simu 2000 Road, Ubungo, Dar es Salaam";
+const MAP_EMBED = `https://maps.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&t=m&z=15&ie=UTF8&iwloc=&output=embed`;
+const MAP_LINK = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`;
+
+type Field = "firstName" | "lastName" | "email" | "company" | "phone" | "service" | "message" | "consent";
+type FormValues = Record<Exclude<Field, "consent">, string> & { consent: boolean };
+type Errors = Partial<Record<Field, string>>;
+
+const EMPTY: FormValues = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  company: "",
+  phone: "",
+  service: "",
+  message: "",
+  consent: false,
+};
+
+/* Order used to move focus to the first problem after a failed submit. */
+const FIELD_ORDER: Field[] = ["firstName", "lastName", "email", "company", "phone", "service", "message", "consent"];
+
+function validate(v: FormValues): Errors {
+  const errors: Errors = {};
+  if (!v.firstName.trim()) errors.firstName = "Enter your first name.";
+  if (!v.lastName.trim()) errors.lastName = "Enter your last name.";
+  if (!v.email.trim()) errors.email = "Enter your email address.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()))
+    errors.email = "Enter an email address like name@example.com.";
+  if (!v.phone.trim()) errors.phone = "Enter a phone number so we can call you back.";
+  else if (!/^[+\d\s().-]+$/.test(v.phone.trim()) || v.phone.replace(/\D/g, "").length < 9)
+    errors.phone = "Enter a phone number with at least 9 digits.";
+  if (!v.service) errors.service = "Choose what your enquiry is about.";
+  if (!v.message.trim()) errors.message = "Tell us a little about your enquiry.";
+  if (!v.consent) errors.consent = "Tick this box so we can use your details to reply.";
+  return errors;
+}
+
+type Status = "idle" | "sending" | "sent" | "failed";
 
 export function Contact() {
-  const [formState, setFormState] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    company: "",
-    phone: "",
-    service: "",
-    message: "",
-    consent: false,
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [values, setValues] = useState<FormValues>(EMPTY);
+  const [errors, setErrors] = useState<Errors>({});
+  const [attempted, setAttempted] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
+  const [sendError, setSendError] = useState("");
+  const [sentTo, setSentTo] = useState({ name: "", email: "" });
+  const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLHeadingElement>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Links such as /contact?enquiry=careers preselect the enquiry type.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("enquiry");
+    if (wanted && ENQUIRY_OPTIONS.some((o) => o.value === wanted)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setValues((prev) => (prev.service ? prev : { ...prev, service: wanted }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (status === "sent") successRef.current?.focus();
+  }, [status]);
+
+  const update = (name: Field, value: string | boolean) => {
+    const next = { ...values, [name]: value } as FormValues;
+    setValues(next);
+    // After the first submit attempt, errors follow the user's edits live.
+    if (attempted) setErrors(validate(next));
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!formState.consent) return;
-    setIsSubmitting(true);
-    setSubmitError("");
+    if (status === "sending") return;
+    setAttempted(true);
+    const found = validate(values);
+    setErrors(found);
+    const firstInvalid = FIELD_ORDER.find((f) => found[f]);
+    if (firstInvalid) {
+      formRef.current?.querySelector<HTMLElement>(`#${firstInvalid}`)?.focus();
+      return;
+    }
+
+    setStatus("sending");
+    setSendError("");
     try {
-      await submitContact({
-        name: `${formState.firstName} ${formState.lastName}`.trim(),
-        email: formState.email,
-        company: formState.company,
-        subsidiary: formState.service,
-        message: formState.message,
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: `${values.firstName.trim()} ${values.lastName.trim()}`,
+          email: values.email.trim(),
+          company: values.company.trim(),
+          phone: values.phone.trim(),
+          subsidiary: values.service,
+          message: values.message.trim(),
+          source: "contact",
+        }),
       });
-      setIsSubmitted(true);
-      setFormState({ firstName: "", lastName: "", email: "", company: "", phone: "", service: "", message: "", consent: false });
-      setTimeout(() => setIsSubmitted(false), 5000);
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Could not send your message. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+      const data = (await res.json().catch(() => null)) as
+        | { success?: boolean; error?: string; fieldErrors?: Record<string, string> }
+        | null;
+
+      if (res.ok && data?.success) {
+        setSentTo({ name: values.firstName.trim(), email: values.email.trim() });
+        setValues(EMPTY);
+        setErrors({});
+        setAttempted(false);
+        setStatus("sent");
+        return;
+      }
+
+      if (res.status === 400 && data?.fieldErrors) {
+        const fe = data.fieldErrors;
+        setErrors({
+          ...(fe.name ? { firstName: fe.name } : {}),
+          ...(fe.email ? { email: fe.email } : {}),
+          ...(fe.phone ? { phone: fe.phone } : {}),
+          ...(fe.message ? { message: fe.message } : {}),
+        });
+      }
+      setSendError(
+        data?.error ||
+          "We could not send your message just now. Please try again, or call 0773 383 800 or email info@jotofagroup.co.tz."
+      );
+      setStatus("failed");
+    } catch {
+      setSendError(
+        "We could not reach our server. Check your connection and try again, or call 0773 383 800 or email info@jotofagroup.co.tz."
+      );
+      setStatus("failed");
     }
   };
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
-    const target = e.target;
-    if (target.type === "checkbox") {
-      setFormState((prev) => ({ ...prev, consent: (target as HTMLInputElement).checked }));
-    } else {
-      setFormState((prev) => ({ ...prev, [target.name]: target.value }));
-    }
-  };
+  const fieldProps = (name: Exclude<Field, "consent">) => ({
+    id: name,
+    name,
+    value: values[name],
+    onChange: (
+      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    ) => update(name, e.target.value),
+    "aria-invalid": errors[name] ? true : undefined,
+    "aria-describedby": errors[name] ? `${name}-error` : undefined,
+  });
+
+  const errorText = (name: Field) =>
+    errors[name] ? (
+      <p id={`${name}-error`} className="contact-error">
+        {errors[name]}
+      </p>
+    ) : null;
+
+  const sending = status === "sending";
 
   return (
-    <section className="contact-section pt-20 sm:pt-24">
-      <div className="container-page">
+    <section className="contact-section">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="contact-grid">
-          {/* Left: Contact Info */}
+          {/* Left: heading, intro and direct contact details */}
           <div className="contact-left">
-            <div className="section-label">
-              <svg viewBox="0 0 24 24" className="w-4 h-4">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Get in Touch
-            </div>
-            <h1>Let Us Know How We<br />Can Help</h1>
-            <p>JOTOFA GROUP maintains a focused and selective approach to communication. Our team reviews all submissions and responds where appropriate.</p>
+            <h1 className="contact-title">Let us know how we can help</h1>
+            <p className="contact-intro">
+              Send us a message about any of our three businesses, a job, or anything else, and our
+              team will get back to you. Prefer to talk? Call or email us directly.
+            </p>
 
-            <div className="space-y-6 mt-10">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-border text-foreground/80">
-                  <MapPin className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Head Office</div>
-                  <div className="mt-1 text-sm leading-relaxed text-foreground">HT House, 2nd Floor, Ubungo, Simu 2000 Road, P.O. Box 75075, Dar es Salaam</div>
-                </div>
+            <dl className="contact-details">
+              <div>
+                <dt>Head office</dt>
+                <dd>
+                  <span className="block">{ADDRESS}</span>
+                  <a href={MAP_LINK} target="_blank" rel="noopener noreferrer" className="contact-link mt-2 flex w-fit items-center gap-1 text-sm">
+                    Open in Google Maps
+                    <ArrowUpRight aria-hidden className="h-4 w-4" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </dd>
               </div>
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-border text-foreground/80">
-                  <Phone className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Phone</div>
-                  <a href="tel:+255773383800" className="mt-1 block text-sm text-foreground hover:text-jotofa-accent transition-colors">0773 383 800</a>
-                </div>
+              <div>
+                <dt>Phone</dt>
+                <dd>
+                  <a href="tel:+255773383800" className="contact-link tabular-nums">0773 383 800</a>
+                </dd>
               </div>
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-border text-foreground/80">
-                  <Mail className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</div>
-                  <a href="mailto:info@jotofagroup.co.tz" className="mt-1 block text-sm text-foreground hover:text-jotofa-accent transition-colors">info@jotofagroup.co.tz</a>
-                </div>
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <a href="mailto:info@jotofagroup.co.tz" className="contact-link">info@jotofagroup.co.tz</a>
+                </dd>
               </div>
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-border text-foreground/80">
-                  <Clock className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Business Hours</div>
-                  <div className="mt-1 text-sm text-foreground">Monday to Friday, 8:00am - 6:00pm</div>
-                </div>
+              <div>
+                <dt>Business hours</dt>
+                <dd>{HOURS}</dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          {/* Right: Form */}
+          {/* Right: form */}
           <div className="contact-form-wrapper">
-            {isSubmitted ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center justify-center py-16 text-center"
-              >
-                <div className="w-16 h-16 rounded-full bg-jotofa-navy/10 dark:bg-jotofa-accent/20 flex items-center justify-center mb-4">
-                  <CheckCircle2 className="w-8 h-8 text-jotofa-navy dark:text-jotofa-accent" />
-                </div>
-                <h3 className="text-xl font-bold text-jotofa-navy dark:text-white mb-2">Message Sent!</h3>
-                <p className="text-muted-foreground">Thank you for reaching out. We&apos;ll get back to you shortly.</p>
-              </motion.div>
+            {status === "sent" ? (
+              <div role="status" className="flex flex-col items-start py-6 sm:py-10">
+                <CheckCircle2 aria-hidden className="mb-5 h-10 w-10 text-jotofa-navy dark:text-white" strokeWidth={1.75} />
+                <h2 ref={successRef} tabIndex={-1} className="text-2xl font-bold text-jotofa-navy dark:text-white outline-none">
+                  Thank you{sentTo.name ? `, ${sentTo.name}` : ""}. Your message has been sent.
+                </h2>
+                <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted-foreground">
+                  We will reply to <span className="font-semibold text-foreground">{sentTo.email}</span>. If your
+                  enquiry is urgent, call us on{" "}
+                  <a href="tel:+255773383800" className="contact-link tabular-nums">0773 383 800</a>.
+                </p>
+                <button type="button" className="contact-secondary-btn mt-8" onClick={() => setStatus("idle")}>
+                  Send another message
+                </button>
+              </div>
             ) : (
-              <form onSubmit={handleSubmit} className="contact-form">
-                {submitError && (
-                  <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 mb-6">
-                    {submitError}
-                  </div>
-                )}
-                <div className="form-row">
-                  <div className="form-group">
-                    <label htmlFor="firstName">First Name <span aria-label="required">*</span></label>
-                    <input type="text" id="firstName" name="firstName" placeholder="First Name" required autoComplete="given-name" value={formState.firstName} onChange={handleChange} aria-required="true" />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="lastName">Last Name <span aria-label="required">*</span></label>
-                    <input type="text" id="lastName" name="lastName" placeholder="Last Name" required autoComplete="family-name" value={formState.lastName} onChange={handleChange} aria-required="true" />
-                  </div>
-                </div>
+              <form ref={formRef} onSubmit={handleSubmit} className="contact-form" noValidate aria-describedby="form-note">
+                <h2 className="text-xl font-bold text-jotofa-navy dark:text-white">Send us a message</h2>
+                <p id="form-note" className="mt-1 mb-7 text-sm text-muted-foreground">
+                  All fields are required unless marked optional.
+                </p>
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label htmlFor="email">Email Address <span aria-label="required">*</span></label>
-                    <input type="email" id="email" name="email" placeholder="Email Address" required autoComplete="email" value={formState.email} onChange={handleChange} aria-required="true" />
+                    <label htmlFor="firstName">First name</label>
+                    <input type="text" autoComplete="given-name" {...fieldProps("firstName")} />
+                    {errorText("firstName")}
                   </div>
                   <div className="form-group">
-                    <label htmlFor="company">Company</label>
-                    <input type="text" id="company" name="company" placeholder="Company" autoComplete="organization" value={formState.company} onChange={handleChange} />
+                    <label htmlFor="lastName">Last name</label>
+                    <input type="text" autoComplete="family-name" {...fieldProps("lastName")} />
+                    {errorText("lastName")}
                   </div>
                 </div>
 
-                <div className="form-group full-width">
-                  <label htmlFor="phone">Phone Number <span aria-label="required">*</span></label>
-                  <input type="tel" id="phone" name="phone" placeholder="Phone Number" required autoComplete="tel" value={formState.phone} onChange={handleChange} aria-required="true" />
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="email">Email address</label>
+                    <input type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" {...fieldProps("email")} />
+                    {errorText("email")}
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="phone">Phone number</label>
+                    <input type="tel" inputMode="tel" autoComplete="tel" placeholder="07XX XXX XXX" {...fieldProps("phone")} />
+                    {errorText("phone")}
+                  </div>
                 </div>
 
-                <div className="form-group full-width">
-                  <label htmlFor="service">Service Interested In <span aria-label="required">*</span></label>
-                  <select id="service" name="service" value={formState.service} onChange={handleChange} required aria-required="true">
-                    <option value="" disabled>What services are you interested in?</option>
-                    <option value="consulting">Business Consulting</option>
-                    <option value="investment">Investment Services</option>
-                    <option value="real-estate">Real Estate</option>
-                    <option value="other">Other</option>
-                  </select>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="company">
+                      Company <span className="font-normal text-muted-foreground">(optional)</span>
+                    </label>
+                    <input type="text" autoComplete="organization" {...fieldProps("company")} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="service">Enquiry about</label>
+                    <select {...fieldProps("service")} data-empty={values.service ? undefined : ""}>
+                      <option value="" disabled>
+                        Choose one
+                      </option>
+                      {ENQUIRY_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                    {errorText("service")}
+                  </div>
                 </div>
 
-                <div className="form-group full-width">
-                  <label htmlFor="message">Message <span aria-label="required">*</span></label>
-                  <textarea id="message" name="message" placeholder="Describe your inquiry..." required rows={5} value={formState.message} onChange={handleChange} aria-required="true"></textarea>
+                <div className="form-group">
+                  <label htmlFor="message">Message</label>
+                  <textarea
+                    rows={5}
+                    placeholder="What do you need, where, and by when?"
+                    {...fieldProps("message")}
+                  />
+                  {errorText("message")}
                 </div>
 
                 <div className="checkbox-group">
-                  <input type="checkbox" id="consent" name="consent" checked={formState.consent} onChange={handleChange} required />
-                  <label htmlFor="consent">By clicking submit, I agree to the <a href="/privacy">processing of personal data</a>.</label>
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      id="consent"
+                      name="consent"
+                      checked={values.consent}
+                      onChange={(e) => update("consent", e.target.checked)}
+                      aria-invalid={errors.consent ? true : undefined}
+                      aria-describedby={errors.consent ? "consent-error" : undefined}
+                    />
+                    <label htmlFor="consent">
+                      I agree that JOTOFA GROUP may use these details to respond to my enquiry.
+                    </label>
+                  </div>
+                  {errorText("consent")}
                 </div>
 
-                <button type="submit" className="submit-btn" disabled={isSubmitting}>
-                  {isSubmitting ? "Sending..." : <>Submit Inquiry <Send className="w-3.5 h-3.5" /></>}
+                {status === "failed" && sendError && (
+                  <div role="alert" className="contact-alert">
+                    {sendError}
+                  </div>
+                )}
+
+                <button type="submit" className="submit-btn" disabled={sending} aria-busy={sending || undefined}>
+                  {sending ? (
+                    <>
+                      <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    "Send message"
+                  )}
                 </button>
               </form>
             )}
@@ -189,29 +333,29 @@ export function Contact() {
         </div>
       </div>
 
-      {/* Map Section */}
-      <section className="map-section">
-        <div className="container-page">
-          <div className="section-label" style={{ justifyContent: "center" }}>
-            <svg viewBox="0 0 24 24" className="w-4 h-4">
-              <circle cx="12" cy="10" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
-              <path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Discover JOTOFA GROUP Office
+      {/* Map */}
+      <div className="map-section mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-jotofa-navy dark:text-white">How to find us</h2>
+            <p className="mt-2 text-[15px] text-muted-foreground">{ADDRESS}</p>
           </div>
-          <h2 className="text-center">How to Find Us</h2>
-
-          <div className="map-wrapper">
-            <iframe
-              src="https://maps.google.com/maps?q=HT+House%2C+Ubungo%2C+Simu+2000+Road%2C+Dar+es+Salaam&t=m&z=15&ie=UTF8&iwloc=&output=embed"
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="JOTOFA GROUP Office Location"
-            />
-          </div>
+          <a href={MAP_LINK} target="_blank" rel="noopener noreferrer" className="contact-secondary-btn self-start sm:self-auto">
+            Open in Google Maps
+            <ArrowUpRight aria-hidden className="h-4 w-4" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
         </div>
-      </section>
+        <div className="map-wrapper">
+          <iframe
+            src={MAP_EMBED}
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            title="Map showing HT House, Simu 2000 Road, Ubungo, Dar es Salaam"
+          />
+        </div>
+      </div>
     </section>
   );
 }
