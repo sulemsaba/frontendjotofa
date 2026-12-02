@@ -12,6 +12,7 @@ import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
   DEFAULT_TITLE,
+  LEGAL_NAME,
   RSS_ALTERNATE,
   SITE_NAME,
   SITE_URL,
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
   authors: [{ name: SITE_NAME, url: SITE_URL }],
-  publisher: SITE_NAME,
+  publisher: LEGAL_NAME,
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",

@@ -46,7 +46,7 @@ export default function Home() {
       <UnifyingExcellence />
       <EcosystemShowcase />
       <TestimonialSlider
-        title="What our clients say about working with JOTOFA Group"
+        title="What our clients say about working with JOTOFA GROUP"
         testimonials={homeTestimonials}
       />
       <NewsSection />

@@ -304,7 +304,7 @@ export function Contact() {
                       aria-describedby={errors.consent ? "consent-error" : undefined}
                     />
                     <label htmlFor="consent">
-                      I agree that JOTOFA GROUP may use these details to respond to my enquiry.
+                      I agree that JOTOFA GROUP LIMITED may use these details to respond to my enquiry.
                     </label>
                   </div>
                   {errorText("consent")}

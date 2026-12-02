@@ -16,6 +16,9 @@ export const SITE_URL = (
 
 export const SITE_NAME = "JOTOFA GROUP";
 
+/** Registered company name, for legal and formal mentions. */
+export const LEGAL_NAME = "JOTOFA GROUP LIMITED";
+
 export const DEFAULT_TITLE = "JOTOFA GROUP | ICT, Cleaning, Staffing & Food Retail";
 
 export const DEFAULT_DESCRIPTION =

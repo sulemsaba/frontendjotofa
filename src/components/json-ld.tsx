@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { StructuredData } from "@/components/structured-data";
-import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { absoluteUrl, DEFAULT_DESCRIPTION, LEGAL_NAME, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { COMPANIES } from "@/lib/companies";
 
 const ORG_ID = `${SITE_URL}/#organization`;
@@ -12,6 +12,7 @@ const organizationSchema = {
   "@type": "Organization",
   "@id": ORG_ID,
   name: SITE_NAME,
+  legalName: LEGAL_NAME,
   url: SITE_URL,
   logo: {
     "@type": "ImageObject",

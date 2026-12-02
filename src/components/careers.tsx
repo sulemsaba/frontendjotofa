@@ -65,12 +65,12 @@ interface HeroData {
 
 const defaultSubsidiaryTabs: SubsidiaryTab[] = [
   { key: "all", label: "All Jobs" },
-  { key: "jotofa", label: "JOTOFA Group" },
+  { key: "jotofa", label: "JOTOFA GROUP" },
   ...COMPANIES.map((c) => ({ key: c.slug, label: c.name })),
 ];
 
 const groupHero: HeroData = {
-  name: "JOTOFA Group",
+  name: "JOTOFA GROUP",
   tagline:
     "Delivering excellence across industries through ICT, professional cleaning, staffing and food retail",
   logo: "/images/jotofa-logo-light.png",
@@ -146,8 +146,8 @@ const heroAboutPage: Record<string, PageId> = {
 
 /* Company → subsidiary key mapping for filtering */
 const fallbackCompanyToSubKey: Record<string, string> = {
-  "JOTOFA Group": "jotofa",
   "JOTOFA GROUP": "jotofa",
+  "JOTOFA Group": "jotofa", // older backend spelling
   ...Object.fromEntries(COMPANIES.flatMap((c) => [[c.name, c.slug], [c.fullName, c.slug]])),
 };
 
@@ -165,7 +165,7 @@ function daysFromToday(days: number) {
    Real API jobs always take precedence when available. Deadlines are relative
    to the day the page loads, so the openings always read as open. Demo jobs
    have no backendId: the apply modal offers email instead of a form the API
-   would reject. "JOTOFA Group" roles show under the JOTOFA Group tab. */
+   would reject. "JOTOFA GROUP" roles show under the JOTOFA GROUP tab. */
 function buildDemoJobs(): Job[] {
   return [
     {
@@ -429,7 +429,7 @@ function buildDemoJobs(): Job[] {
       id: "demo-group-finance",
       title: "Group Finance Officer",
       category: "Finance & Administration",
-      company: "JOTOFA Group",
+      company: "JOTOFA GROUP",
       location: "Dar es Salaam",
       remote: false,
       type: "Full-time",
@@ -462,12 +462,12 @@ function buildDemoJobs(): Job[] {
       id: "demo-group-marketing",
       title: "Marketing Executive",
       category: "Sales & Marketing",
-      company: "JOTOFA Group",
+      company: "JOTOFA GROUP",
       location: "Dar es Salaam",
       remote: true,
       type: "Full-time",
       description:
-        "Grow the JOTOFA Group brand and generate leads across the group's ICT, cleaning, and staffing services.",
+        "Grow the JOTOFA GROUP brand and generate leads across the group's ICT, cleaning, and staffing services.",
       qualifications: [
         "Degree in Marketing, Communications, or a related field",
         "1-3 years in marketing or business development",
@@ -670,7 +670,7 @@ export function Careers() {
     if (!apiSubsidiaries.length) return defaultSubsidiaryTabs;
     return [
       { key: "all", label: "All Jobs" },
-      { key: "jotofa", label: "JOTOFA Group" },
+      { key: "jotofa", label: "JOTOFA GROUP" },
       ...apiSubsidiaries
         .filter((sub) => sub.key !== "jotofa" && sub.key !== "all")
         .sort((a, b) => a.sort_order - b.sort_order)

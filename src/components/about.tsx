@@ -134,7 +134,7 @@ function AboutHero() {
             <span className="text-jotofa-text-secondary dark:text-white/70">One unified standard.</span>
           </h1>
           <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75 max-w-2xl mb-9 sm:mb-10">
-            JOTOFA GROUP is a diversified Tanzanian holding company delivering
+            JOTOFA GROUP LIMITED is a diversified Tanzanian holding company delivering
             excellence through ICT &amp; telecommunications, professional
             cleaning, staffing and food retail - serving businesses and
             communities under one trusted standard of quality.

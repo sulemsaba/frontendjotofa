@@ -183,11 +183,11 @@ export function Navbar() {
 
            {/* ───────── LEFT: Logo Block ───────── */}
            <div className="flex-shrink-0 flex justify-start items-center">
-             <PageLink page="home" onClick={closeMenus} className="flex items-center group" aria-label="JOTOFA Group home">
+             <PageLink page="home" onClick={closeMenus} className="flex items-center group" aria-label="JOTOFA GROUP home">
                 <div className="relative w-[100px] h-8 sm:w-[130px] sm:h-10">
                    <Image
                      src="/images/jotofa-logo-light.png"
-                     alt="JOTOFA Group Logo"
+                     alt="JOTOFA GROUP logo"
                      width={222}
                      height={73}
                      priority
@@ -195,7 +195,7 @@ export function Navbar() {
                    />
                    <Image
                      src="/images/jotofa-logo-dark.png"
-                     alt="JOTOFA Group Logo"
+                     alt="JOTOFA GROUP logo"
                      width={222}
                      height={73}
                      priority
