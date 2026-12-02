@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import { usePage, PageLink, PageId } from "@/lib/page-context";
+import { usePage, PageLink, PageId, CLOSE_MENUS_EVENT } from "@/lib/page-context";
 import {
   Menu,
   X,
@@ -72,6 +72,14 @@ export function Navbar() {
     const handleScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // The company page view transition (company-nav-transition.tsx) handles
+  // the click itself and asks for the menus to close inside the transition.
+  useEffect(() => {
+    const close = () => { setMobileOpen(false); setOpenDropdown(null); setMobileExpanded(null); };
+    window.addEventListener(CLOSE_MENUS_EVENT, close);
+    return () => window.removeEventListener(CLOSE_MENUS_EVENT, close);
   }, []);
 
   useEffect(() => {

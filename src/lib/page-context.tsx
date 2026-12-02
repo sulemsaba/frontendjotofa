@@ -19,6 +19,12 @@ export type PageId =
   | "foodbank"
   | "faq";
 
+/** Window event that asks the group navbar to close its dropdown and mobile
+ *  drawer. Dispatched by the company page view transition
+ *  (src/components/company-nav-transition.tsx), which takes over the click
+ *  before the menu's own link handlers run. */
+export const CLOSE_MENUS_EVENT = "jotofa:close-menus";
+
 interface PageContextType {
   activePage: PageId;
   setActivePage: (page: PageId) => void;

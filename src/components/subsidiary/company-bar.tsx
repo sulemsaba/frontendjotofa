@@ -11,7 +11,12 @@ import type { CompanyBarData } from "./types";
    sell button. Below lg it is two rows: mark and sell button (52px), then the
    section links in a swipeable row (44px). Those heights are mirrored by the
    scroll-padding-top rules in globals.css. The link for the section being
-   read is marked as you scroll; only colours change, so nothing shifts. */
+   read is marked as you scroll; only colours change, so nothing shifts.
+
+   The sell button follows the visitor: while the hero's own sell button is on
+   screen it stays a quiet outline, and once that button has left the screen
+   it fills with the brand colour (a 200ms fade and settle, reversed when the
+   hero button comes back). Same box in both states, so nothing moves. */
 
 const BAR_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[color:var(--bar-accent)]";
@@ -22,7 +27,7 @@ function CompanyMark({ slug }: { slug: CompanySlug }) {
 
   if (mark.kind === "wordmark") {
     return (
-      <span className="flex flex-col leading-none">
+      <span data-company-mark className="flex flex-col leading-none">
         <span className="text-[17px] font-extrabold tracking-[-0.02em] text-[var(--bar-accent)] whitespace-nowrap">
           {company.shortName}
         </span>
@@ -42,7 +47,7 @@ function CompanyMark({ slug }: { slug: CompanySlug }) {
   );
 
   return (
-    <span className="flex items-center gap-3">
+    <span data-company-mark className="flex items-center gap-3">
       {mark.plate ? <span className="flex items-center rounded-md bg-white px-1.5 py-0.5">{logo}</span> : logo}
       {mark.caption && (
         <span className="hidden whitespace-nowrap border-l border-[color:var(--bar-border)] pl-3 text-sm font-semibold text-[var(--bar-text)]/85 sm:block lg:hidden xl:block">
@@ -57,6 +62,8 @@ export function CompanyBar({ slug, bar }: { slug: CompanySlug; bar: CompanyBarDa
   const company = companyBySlug(slug);
   const { sections, sell } = bar;
   const [active, setActive] = useState<string | null>(null);
+  // True once the hero's sell button is off screen (or the page has none).
+  const [emphasis, setEmphasis] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLUListElement>(null);
   const idsKey = sections.map((s) => s.id).join(",");
@@ -92,6 +99,37 @@ export function CompanyBar({ slug, bar }: { slug: CompanySlug; bar: CompanyBarDa
     };
   }, [idsKey]);
 
+  // Watch the hero's first action (its sell button): once it is scrolled
+  // under the bars (or not yet on screen), the bar's sell button fills in.
+  // A rAF-throttled position check, re-querying the target each time, is
+  // used instead of an IntersectionObserver: on the UTEC page the observer
+  // fired late because the hero subtree is re-rendered after hydration.
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const target = document.querySelector("[data-hero-actions] > :first-child");
+      if (!target) {
+        setEmphasis(true);
+        return;
+      }
+      const barBottom = Math.max(0, barRef.current?.getBoundingClientRect().bottom ?? 0);
+      const r = target.getBoundingClientRect();
+      setEmphasis(r.bottom <= barBottom || r.top >= window.innerHeight);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
   // On phones, keep the active link inside the swipeable row.
   useEffect(() => {
     const row = rowRef.current;
@@ -111,11 +149,26 @@ export function CompanyBar({ slug, bar }: { slug: CompanySlug; bar: CompanyBarDa
     }
   }, [active]);
 
-  const sellClass = `order-2 ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--brand-on)] transition-colors duration-150 ease-out hover:bg-[var(--brand-hover)] sm:px-5 lg:order-3 lg:ml-0 lg:h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--bar-accent)]`;
+  // Outline and filled states share one box: the fill is a layer under the
+  // label that fades and settles in, and only colours change on the label.
+  const sellClass = `group/sell relative isolate order-2 ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-[color,border-color] duration-200 ease-out motion-reduce:transition-none sm:px-5 lg:order-3 lg:ml-0 lg:h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--bar-accent)] ${
+    emphasis
+      ? "border-transparent text-[var(--brand-on)]"
+      : "border-[color:var(--bar-text)]/45 text-[var(--bar-text)] hover:border-[color:var(--bar-text)]/80 hover:bg-[var(--bar-text)]/[0.06]"
+  }`;
+  const sellFill = (
+    <span
+      aria-hidden
+      className={`absolute -inset-px -z-10 rounded-full bg-[var(--brand)] transition-[opacity,transform] duration-200 ease-out group-hover/sell:bg-[var(--brand-hover)] motion-reduce:transition-none ${
+        emphasis ? "scale-100 opacity-100" : "scale-[0.92] opacity-0"
+      }`}
+    />
+  );
 
   return (
     <div
       ref={barRef}
+      data-company-bar={slug}
       className="sticky top-14 z-30 border-b border-[color:var(--bar-border)] bg-[var(--bar-bg)] text-[var(--bar-text)] sm:top-16"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center px-4 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8">
@@ -128,13 +181,15 @@ export function CompanyBar({ slug, bar }: { slug: CompanySlug; bar: CompanyBarDa
         </a>
 
         {sell.external ? (
-          <a href={sell.href} target="_blank" rel="noopener noreferrer" className={sellClass}>
+          <a href={sell.href} target="_blank" rel="noopener noreferrer" data-sell="bar" className={sellClass}>
+            {sellFill}
             {sell.label}
             <ArrowUpRight aria-hidden className="h-4 w-4" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : (
-          <a href={sell.href} className={sellClass}>
+          <a href={sell.href} data-sell="bar" className={sellClass}>
+            {sellFill}
             {sell.label}
             <ArrowRight aria-hidden className="h-4 w-4" />
           </a>

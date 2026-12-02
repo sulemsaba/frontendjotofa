@@ -12,16 +12,18 @@ const BAND_FOCUS =
 const BAND_BASE =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 py-3 text-base font-semibold transition-colors duration-150 ease-out";
 
-/** A button on the brand-coloured band: white with ink text, or an outline. */
+/** A button on the brand-coloured band: white with ink text, or an outline.
+ *  The primary one is the band's sell button (tracked as placement "band"). */
 function BandLink({ action, primary }: { action: CompanyAction; primary: boolean }) {
   const className = `${BAND_BASE} ${BAND_FOCUS} ${
     primary
       ? "bg-white text-[var(--brand-ink)] hover:bg-white/90"
       : "border border-[color:var(--brand-on)]/60 text-[var(--brand-on)] hover:border-[color:var(--brand-on)] hover:bg-[var(--brand-on)]/10"
   }`;
+  const dataSell = primary ? { "data-sell": "band" } : {};
   if (action.external) {
     return (
-      <a href={action.href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a href={action.href} target="_blank" rel="noopener noreferrer" className={className} {...dataSell}>
         {action.label}
         <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0" />
         <span className="sr-only"> (opens in a new tab)</span>
@@ -30,7 +32,7 @@ function BandLink({ action, primary }: { action: CompanyAction; primary: boolean
   }
   if (action.href.startsWith("tel:")) {
     return (
-      <a href={action.href} className={className}>
+      <a href={action.href} className={className} {...dataSell}>
         <Phone aria-hidden className="h-4 w-4 shrink-0" />
         {action.label}
       </a>
@@ -38,14 +40,14 @@ function BandLink({ action, primary }: { action: CompanyAction; primary: boolean
   }
   if (action.href.startsWith("/")) {
     return (
-      <Link href={action.href} className={className}>
+      <Link href={action.href} className={className} {...dataSell}>
         {action.label}
         <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
       </Link>
     );
   }
   return (
-    <a href={action.href} className={className}>
+    <a href={action.href} className={className} {...dataSell}>
       {action.label}
       <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
     </a>
@@ -128,12 +130,20 @@ export function FormSection({
           {steps && steps.length > 0 && (
             <div className="mt-10">
               {stepsHeading && <h3 className="text-lg font-bold tracking-tight text-foreground">{stepsHeading}</h3>}
-              <ol className="mt-4 divide-y divide-border border-y border-border">
+              {/* A thin line joins the step numbers and fills in the brand
+                  colour as the steps are read (cp-flow-* in globals.css). The
+                  numbers sit on the section colour, so the line runs between them. */}
+              <ol className="mt-4 border-y border-border">
                 {steps.map((step, i) => (
-                  <li key={step.title} className="cp-reveal flex gap-5 py-5">
+                  <li key={step.title} className="cp-reveal relative flex gap-5 py-5">
+                    {i < steps.length - 1 && (
+                      <span aria-hidden className="cp-flow-seg left-[13px] top-[34px] -bottom-[34px]">
+                        <span className="cp-flow-fill" />
+                      </span>
+                    )}
                     <span
                       aria-hidden
-                      className="w-7 shrink-0 text-2xl font-extrabold leading-7 tabular-nums text-[var(--brand-text)]"
+                      className="relative z-10 w-7 shrink-0 bg-[var(--brand-soft)] py-0.5 -my-0.5 text-center text-2xl font-extrabold leading-7 tabular-nums text-[var(--brand-text)] dark:bg-background"
                     >
                       {i + 1}
                     </span>

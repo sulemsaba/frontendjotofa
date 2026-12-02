@@ -3,8 +3,11 @@ import dynamic from "next/dynamic";
 import localFont from "next/font/local";
 import "@/app/globals.css";
 import { ThemeProvider } from "next-themes";
+import { Analytics } from "@vercel/analytics/next";
 import { PageProvider } from "@/lib/page-context";
 import { RouteProgress } from "@/components/route-progress";
+import { ClickTracking } from "@/components/click-tracking";
+import { CompanyNavTransition } from "@/components/company-nav-transition";
 import { JsonLd } from "@/components/json-ld";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -123,6 +126,10 @@ export default function RootLayout({
         >
           <PageProvider>
             <RouteProgress />
+            {/* Site-wide behaviour, no markup: click tracking (src/lib/track.ts)
+                and the view transition into company pages. */}
+            <ClickTracking />
+            <CompanyNavTransition />
             {/* JSON-LD structured data - Organization, WebSite, BreadcrumbList */}
             <JsonLd />
             <Navbar />
@@ -139,6 +146,10 @@ export default function RootLayout({
             <FloatingActions />
           </PageProvider>
         </ThemeProvider>
+
+        {/* Vercel Web Analytics: page views on every plan; the custom events
+            sent by track() need a plan that includes custom events. */}
+        <Analytics />
 
         {/* Noscript fallback for users with JS disabled */}
         <noscript>

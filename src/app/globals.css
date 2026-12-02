@@ -602,6 +602,7 @@
 
 .submit-btn:hover { background: var(--color-jotofa-navy-deep); }
 .submit-btn:disabled { cursor: progress; opacity: 0.75; }
+.submit-btn[aria-disabled="true"] { cursor: progress; }
 
 @media (max-width: 639px) {
   .submit-btn { align-self: stretch; }
@@ -1001,14 +1002,18 @@ textarea.company-field { min-height: 120px; resize: vertical; }
 .company-error { color: var(--error-text); }
 
 /* Company pages, phones: while the bottom action bar shows (60px plus the
-   safe area), the floating WhatsApp button sits above it instead of on it. */
+   safe area), the floating WhatsApp button sits above it instead of on it.
+   Moved with a transform so the lift never triggers layout. */
 html:has([data-company]) [data-floating-actions] {
-  transition: bottom 0.2s ease-out;
+  transition: translate 0.2s ease-out;
 }
 @media (max-width: 767px) {
   html:has([data-company-actionbar][data-visible="true"]) [data-floating-actions] {
-    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    translate: 0 calc(-3.5rem - env(safe-area-inset-bottom));
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has([data-company]) [data-floating-actions] { transition: none; }
 }
 
 /* ═══════════════════════════════════════════
@@ -1042,5 +1047,242 @@ html:has([data-company]) [data-floating-actions] {
       animation-timeline: view();
       animation-range: entry 0% cover 40%;
     }
+  }
+}
+
+/* ═══════════════════════════════════════════
+   COMPANY PAGES: INTERACTION MOTION
+   Feedback and state only, transform and opacity, 150-300ms ease-out. Every
+   effect has a still version under prefers-reduced-motion, and nothing here
+   hides content until a script runs.
+   ═══════════════════════════════════════════ */
+
+/* How-it-works progress line (sections.tsx FormSection steps, service-rows.tsx
+   flow). Each segment joins one step marker to the next; its fill follows a
+   reading line at 55% of the viewport through a view timeline, so the line
+   fills as the steps are read. Without scroll timelines, or with reduced
+   motion, the line is simply drawn in full. */
+.cp-flow-seg {
+  position: absolute;
+  width: 2px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+  pointer-events: none;
+}
+.cp-flow-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: top;
+  background: var(--brand);
+}
+.dark .cp-flow-fill { background: var(--brand-text); }
+@keyframes cp-flow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+/* Preselected form field: a brand-tinted ring that fades out over 1.2s
+   (enquiry-form.tsx sets data-flash for that long). */
+.cp-flash-host { position: relative; }
+.cp-flash-host[data-flash]::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 16px;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-ring) 60%, transparent),
+    0 6px 18px -4px color-mix(in srgb, var(--brand) 45%, transparent);
+  background: color-mix(in srgb, var(--brand) 6%, transparent);
+  animation: cp-flash 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes cp-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Submit buttons that morph idle -> sending -> sent: every state sits in one
+   grid cell, so the button keeps the width of its label throughout. */
+.btn-morph {
+  display: inline-grid;
+  grid-template-areas: "stack";
+  place-items: center;
+}
+.btn-morph > * {
+  grid-area: stack;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity 0.18s ease-out, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-morph > [data-on="false"] {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+/* A confirmation or message arriving: a short rise and fade. */
+@keyframes enter-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes enter-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.motion-enter { animation: enter-rise 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.motion-pop { animation: enter-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both; }
+.motion-fade { animation: enter-fade 0.18s ease-out both; }
+
+/* UTEC catalog cards (utec-product-repeater.tsx): hover or keyboard focus
+   lifts the card 2px over a soft offset shadow (its own layer, so only
+   opacity animates) and grows the product photo to 1.04. */
+.cp-lift { transition: translate 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-lift-shadow {
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.35), 0 4px 10px -6px rgba(0, 0, 0, 0.18);
+  transition: opacity 0.2s ease-out;
+}
+.cp-card-img { transition: scale 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-lift:has(:focus-visible) { translate: 0 -2px; }
+.cp-lift:has(:focus-visible) .cp-lift-shadow { opacity: 1; }
+.cp-card:focus-visible .cp-card-img { scale: 1.04; }
+@media (hover: hover) {
+  .cp-lift:hover { translate: 0 -2px; }
+  .cp-lift:hover .cp-lift-shadow { opacity: 1; }
+  .cp-card:hover .cp-card-img { scale: 1.04; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-lift,
+  .cp-lift-shadow,
+  .cp-card-img { transition: none; }
+  .cp-lift:hover,
+  .cp-lift:has(:focus-visible) { translate: none; }
+  .cp-card:hover .cp-card-img,
+  .cp-card:focus-visible .cp-card-img { scale: none; }
+}
+
+/* UTEC catalog cards: on devices that hover, the "Buy on store" pill waits
+   just below its slot and slides up when the card is hovered or focused. Its
+   space is always reserved, so nothing shifts. Touch screens always show it. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-company] .cp-card-cta {
+    opacity: 0;
+    transform: translateY(calc(100% + 6px));
+    transition: opacity 0.15s ease-out, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-company] .cp-card:hover .cp-card-cta,
+  [data-company] .cp-card:focus-visible .cp-card-cta {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Loading placeholders: a soft light sweep, still under reduced motion. */
+.cp-skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--secondary);
+}
+.cp-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+}
+.dark .cp-skel::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+}
+@keyframes cp-shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* MangiPlus phone demo (phone-demo.tsx): screens crossfade in place. */
+.cp-screen { transition: opacity 0.4s ease-out; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cp-skel::after { animation: cp-shimmer 1.4s ease-in-out infinite; }
+
+  @supports (animation-timeline: view()) {
+    .cp-flow-seg { view-timeline: --cp-seg block; view-timeline-inset: 55% 44%; }
+    .cp-flow-fill {
+      animation: cp-flow linear both;
+      animation-timeline: --cp-seg;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-flash-host[data-flash]::after { animation: none; }
+  .btn-morph > * { transition: none; }
+  .motion-enter,
+  .motion-pop,
+  .motion-fade { animation: none; }
+  .cp-screen { transition: none; }
+}
+
+/* ═══════════════════════════════════════════
+   VIEW TRANSITION INTO A COMPANY PAGE (company-nav-transition.tsx)
+   While a link to a company page is followed, html carries data-company-vt:
+   the link that was clicked (company-mark) moves into the company bar's mark,
+   the company bar (company-bar) unrolls under the group header in its own
+   colours, and the rest of the page crossfades. About 300ms in all; browsers
+   without view transitions, and reduced motion, navigate without it.
+   ═══════════════════════════════════════════ */
+@keyframes vt-bar-in {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+html[data-company-vt]::view-transition { pointer-events: none; }
+html[data-company-vt]::view-transition-old(root) {
+  animation-duration: 0.2s;
+  animation-timing-function: ease-out;
+}
+html[data-company-vt]::view-transition-new(root) {
+  animation-duration: 0.3s;
+  animation-timing-function: ease-out;
+}
+/* Groups stack in the order their names were first captured, so the bar
+   (new page only) would cover the mark (captured from the old page): lift
+   the mark above it. */
+html[data-company-vt]::view-transition-group(company-mark) {
+  z-index: 3;
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-company-vt]::view-transition-old(company-mark),
+html[data-company-vt]::view-transition-new(company-mark) {
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+html[data-company-vt]::view-transition-old(company-mark) { animation-duration: 0.16s; }
+html[data-company-vt]::view-transition-new(company-mark) { animation-duration: 0.3s; }
+html[data-company-vt]::view-transition-group(company-bar) {
+  z-index: 2;
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-company-vt]::view-transition-old(company-bar) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-company-vt]::view-transition-new(company-bar) {
+  animation: vt-bar-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-company-vt]::view-transition-group(*),
+  html[data-company-vt]::view-transition-old(*),
+  html[data-company-vt]::view-transition-new(*) {
+    animation: none !important;
   }
 }

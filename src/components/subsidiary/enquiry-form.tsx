@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
+import { AlertCircle, Check, ChevronDown } from "lucide-react";
 import type { CompanySlug } from "@/lib/companies";
+import { track } from "@/lib/track";
+import { SubmitMorph } from "../submit-morph";
 import { BRAND_FOCUS, PHONE_DISPLAY, PHONE_TEL } from "./action-link";
 
 /* One request form for the company pages (cleaning booking, staffing request,
@@ -14,7 +16,16 @@ import { BRAND_FOCUS, PHONE_DISPLAY, PHONE_TEL } from "./action-link";
    "Sent" is shown only when the API answers { success: true }.
 
    Links elsewhere on the page can preselect a choice: an <a href="#<anchor>"
-   data-preselect="Commercial Cleaning"> sets the `preselect.field` value. */
+   data-preselect="Commercial Cleaning"> sets the `preselect.field` value,
+   scrolls smoothly to the form (clear of the sticky bars, via the page's
+   scroll-padding), rings the preselected field in the brand colour for 1.2s
+   and moves focus to the next empty field.
+
+   Submitting morphs the button in place (label, then a spinner, then a tick;
+   all three share one grid cell, so the width never changes). On success the
+   tick shows briefly, then a confirmation card rises in; on failure a calm
+   inline message appears and the button returns to its label. Each answer
+   from the API is tracked as form_submit (success or error). */
 
 export type EnquiryFieldKind = "text" | "email" | "tel" | "date" | "count" | "select" | "choice" | "textarea";
 
@@ -53,7 +64,14 @@ export interface EnquiryFormConfig {
 
 type Values = Record<string, string>;
 type Errors = Record<string, string>;
-type Status = "idle" | "sending" | "sent" | "failed";
+/** "done": the API said yes and the button shows its tick; "sent": the
+ *  confirmation card has replaced the form. */
+type Status = "idle" | "sending" | "done" | "sent" | "failed";
+
+/** How long the tick shows on the button before the confirmation card. */
+const DONE_MS = 650;
+/** How long a preselected field keeps its brand ring. */
+const FLASH_MS = 1200;
 
 const API_KEYS = new Set(["name", "email", "phone", "company"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -130,6 +148,39 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
+/** The scroll position that shows the form's top under the sticky bars and,
+ *  if possible, the whole preselected field too. */
+function preselectScrollTop(form: HTMLElement, field: HTMLElement | null): number {
+  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  let top = form.getBoundingClientRect().top + window.scrollY - pad;
+  if (field) {
+    const fieldBottom = field.getBoundingClientRect().bottom + window.scrollY;
+    const lowest = fieldBottom + 24 - window.innerHeight;
+    if (lowest > top) top = lowest;
+  }
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  return Math.max(0, Math.min(max, Math.round(top)));
+}
+
+/** Calls `done` once a smooth scroll has settled (scrollend, with a timeout
+ *  for browsers without it), or right away when no scroll is needed. */
+function afterScroll(target: number, done: () => void) {
+  if (Math.abs(window.scrollY - target) < 2) {
+    done();
+    return;
+  }
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    window.removeEventListener("scrollend", finish);
+    window.clearTimeout(timer);
+    done();
+  };
+  const timer = window.setTimeout(finish, 900);
+  window.addEventListener("scrollend", finish);
+}
+
 export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
   const { formId, fields } = config;
   const [values, setValues] = useState<Values>(() => emptyValues(fields));
@@ -139,15 +190,60 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
   const [sendError, setSendError] = useState("");
   const [sentName, setSentName] = useState("");
   const [minDate, setMinDate] = useState<string | undefined>(undefined);
+  // A preselect link was followed: scroll, ring `field`, then focus `focus`.
+  const [jump, setJump] = useState<{ field: string; focus: string | null; key: number } | null>(null);
+  const [flashField, setFlashField] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLHeadingElement>(null);
   const attemptedRef = useRef(false);
+  const valuesRef = useRef(values);
 
   const id = (name: string) => `${formId}-${name}`;
 
   useEffect(() => {
     attemptedRef.current = attempted;
   }, [attempted]);
+
+  useEffect(() => {
+    valuesRef.current = values;
+  }, [values]);
+
+  // The tick shows on the button for a moment, then the confirmation card.
+  useEffect(() => {
+    if (status !== "done") return;
+    const timer = window.setTimeout(() => {
+      setValues(emptyValues(fields));
+      setErrors({});
+      setAttempted(false);
+      setStatus("sent");
+    }, DONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [status, fields]);
+
+  // After a preselect: scroll the form into view, then ring the chosen field
+  // and put the cursor in the next empty one.
+  useEffect(() => {
+    if (!jump) return;
+    const form = formRef.current;
+    if (!form) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const host = form.querySelector<HTMLElement>(`[data-field="${jump.field}"]`);
+    const top = preselectScrollTop(form, host);
+    window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    let cleared = 0;
+    setFlashField(null);
+    afterScroll(top, () => {
+      setFlashField(jump.field);
+      cleared = window.setTimeout(() => setFlashField(null), FLASH_MS);
+      if (jump.focus) {
+        const target =
+          form.querySelector<HTMLElement>(`#${formId}-${jump.focus}`) ??
+          form.querySelector<HTMLElement>(`[name="${formId}-${jump.focus}"]`);
+        target?.focus({ preventScroll: true });
+      }
+    });
+    return () => window.clearTimeout(cleared);
+  }, [jump, formId]);
 
   // Today's date is only known in the browser; set it after hydration.
   useEffect(() => {
@@ -159,27 +255,41 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
     if (status === "sent") successRef.current?.focus();
   }, [status]);
 
-  // "Book this service" style links preselect a choice before the jump.
+  // "Book this service" style links preselect a choice, then the effect
+  // above handles the scroll, the ring and the focus.
   const preselectField = config.preselect?.field;
   const preselectTemplate = config.preselect?.template;
   useEffect(() => {
     if (!preselectField) return;
     const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const link = (e.target as Element | null)?.closest?.<HTMLAnchorElement>(
         `a[data-preselect][href="#${config.anchor}"]`
       );
       const wanted = link?.dataset.preselect;
       if (!wanted) return;
+      e.preventDefault();
       const value = preselectTemplate ? preselectTemplate.replace("{value}", wanted) : wanted;
       // A templated text (e.g. "I would like a quote for X.") never overwrites
       // what the visitor typed; it only replaces an empty field or an earlier template.
       const prefix = preselectTemplate ? preselectTemplate.split("{value}")[0] : "";
-      setStatus((s) => (s === "sent" ? "idle" : s));
-      setValues((prev) => {
-        const current = prev[preselectField] ?? "";
-        if (prefix && current.trim() && !current.startsWith(prefix)) return prev;
-        return { ...prev, [preselectField]: value };
-      });
+      const prev = valuesRef.current;
+      const current = prev[preselectField] ?? "";
+      const keep = !!prefix && !!current.trim() && !current.startsWith(prefix);
+      const next = keep ? prev : { ...prev, [preselectField]: value };
+
+      // The next empty field after the preselected one (wrapping to the top).
+      const names = fields.map((f) => f.name);
+      const from = names.indexOf(preselectField);
+      const order = [...names.slice(from + 1), ...names.slice(0, Math.max(0, from))];
+      const focus = order.find((n) => !(next[n] ?? "").trim()) ?? null;
+
+      if (window.location.hash !== `#${config.anchor}`) {
+        window.history.pushState(window.history.state, "", `#${config.anchor}`);
+      }
+      setStatus((s) => (s === "sent" || s === "done" ? "idle" : s));
+      if (!keep) setValues(next);
+      setJump({ field: preselectField, focus, key: Date.now() });
       // A preselected choice is valid: clear its error if one was showing.
       if (attemptedRef.current) {
         setErrors((prev) => {
@@ -191,7 +301,7 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [preselectField, preselectTemplate, config.anchor]);
+  }, [preselectField, preselectTemplate, config.anchor, fields]);
 
   const update = (name: string, value: string) => {
     const next = { ...values, [name]: value };
@@ -208,7 +318,7 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (status === "sending") return;
+    if (status === "sending" || status === "done") return;
     setAttempted(true);
     const found = validate(fields, values);
     setErrors(found);
@@ -240,13 +350,13 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
         | null;
 
       if (res.ok && data?.success) {
+        track("form_submit", { form: formId, company: config.subsidiary, result: "success" });
         setSentName((v.name ?? "").split(/\s+/)[0] ?? "");
-        setValues(emptyValues(fields));
-        setErrors({});
-        setAttempted(false);
-        setStatus("sent");
+        setStatus("done");
         return;
       }
+
+      track("form_submit", { form: formId, company: config.subsidiary, result: "error" });
 
       if (res.status === 400 && data?.fieldErrors) {
         const fe = data.fieldErrors;
@@ -257,17 +367,27 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
       setSendError(data?.error || FALLBACK_ERROR);
       setStatus("failed");
     } catch {
+      track("form_submit", { form: formId, company: config.subsidiary, result: "error" });
       setSendError(NETWORK_ERROR);
       setStatus("failed");
     }
   };
 
-  const sending = status === "sending";
+  // Fields stay locked from sending until the card replaces the form.
+  const sending = status === "sending" || status === "done";
 
   if (status === "sent") {
     return (
-      <div role="status" className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <CheckCircle2 aria-hidden className="h-8 w-8 text-[var(--brand-text)]" />
+      <div
+        role="status"
+        className="motion-enter rounded-2xl border border-[color:var(--brand)]/45 bg-card p-6 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.45)] sm:p-8"
+      >
+        <span
+          aria-hidden
+          className="motion-pop flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-on)]"
+        >
+          <Check className="h-6 w-6" strokeWidth={2.5} />
+        </span>
         <h3
           ref={successRef}
           tabIndex={-1}
@@ -325,6 +445,8 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
           const span = f.half ? "" : "sm:col-span-2";
           const errorId = `${id(f.name)}-error`;
 
+          const flash = flashField === f.name ? { "data-flash": "" } : {};
+
           if (f.kind === "choice") {
             return (
               <fieldset
@@ -333,7 +455,7 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
                 aria-describedby={errors[f.name] ? errorId : undefined}
               >
                 <legend className={LABEL}>{labelText(f)}</legend>
-                <div className="flex flex-wrap gap-2">
+                <div data-field={f.name} className="cp-flash-host flex flex-wrap gap-2" {...flash}>
                   {f.options?.map((option) => {
                     const checked = values[f.name] === option;
                     return (
@@ -372,7 +494,7 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
                 {labelText(f)}
               </label>
               {f.kind === "select" ? (
-                <div className="relative">
+                <div data-field={f.name} className="cp-flash-host" {...flash}>
                   <select
                     {...fieldProps(f)}
                     value={values[f.name]}
@@ -393,14 +515,16 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
                   />
                 </div>
               ) : f.kind === "textarea" ? (
-                <textarea
-                  {...fieldProps(f)}
-                  value={values[f.name]}
-                  rows={4}
-                  placeholder={f.placeholder}
-                  onChange={(e) => update(f.name, e.target.value)}
-                  className="company-field"
-                />
+                <div data-field={f.name} className="cp-flash-host" {...flash}>
+                  <textarea
+                    {...fieldProps(f)}
+                    value={values[f.name]}
+                    rows={4}
+                    placeholder={f.placeholder}
+                    onChange={(e) => update(f.name, e.target.value)}
+                    className="company-field"
+                  />
+                </div>
               ) : (
                 <input
                   {...fieldProps(f)}
@@ -440,24 +564,27 @@ export function EnquiryForm({ config }: { config: EnquiryFormConfig }) {
         <FieldError id={`${id("consent")}-error`} message={errors.consent} />
       </div>
 
+      {/* Announces the sending step; success moves focus to the card and a
+          failure is announced by the alert below. */}
+      <p aria-live="polite" className="sr-only">
+        {status === "sending" ? "Sending your request." : status === "done" ? "Sent." : ""}
+      </p>
+
       {status === "failed" && sendError && (
         <div
           role="alert"
-          className="mt-6 flex items-start gap-2.5 rounded-xl border border-[#B42318]/30 bg-[#FEF3F2] px-4 py-3 text-sm leading-relaxed text-[#7A271A] dark:border-[#FDA29B]/40 dark:bg-[#B42318]/20 dark:text-[#FEE4E2]"
+          className="motion-fade mt-6 flex items-start gap-2.5 rounded-xl border border-[#B42318]/30 bg-[#FEF3F2] px-4 py-3 text-sm leading-relaxed text-[#7A271A] dark:border-[#FDA29B]/40 dark:bg-[#B42318]/20 dark:text-[#FEE4E2]"
         >
           <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <p>{sendError}</p>
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={sending}
-        className={`mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-7 text-base font-semibold text-[var(--brand-on)] transition-colors duration-150 ease-out hover:bg-[var(--brand-hover)] disabled:cursor-progress disabled:opacity-75 sm:w-auto ${BRAND_FOCUS}`}
-      >
-        {sending && <Loader2 aria-hidden className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
-        {sending ? "Sending..." : config.submitLabel}
-      </button>
+      <SubmitMorph
+        status={status}
+        label={config.submitLabel}
+        className={`mt-6 min-h-12 w-full rounded-full bg-[var(--brand)] px-7 text-base font-semibold text-[var(--brand-on)] transition-colors duration-150 ease-out hover:bg-[var(--brand-hover)] aria-disabled:cursor-progress sm:w-auto ${BRAND_FOCUS}`}
+      />
     </form>
   );
 }

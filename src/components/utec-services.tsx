@@ -119,6 +119,7 @@ function ServiceBand({
             <a
               href="#quote"
               data-preselect={service.title}
+              data-sell="row"
               className={`group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[color:var(--brand-text)]/40 px-5 text-[15px] font-semibold text-[var(--brand-text)] transition-colors duration-150 ease-out hover:border-[color:var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-on)] ${BRAND_FOCUS}`}
             >
               Request a quote

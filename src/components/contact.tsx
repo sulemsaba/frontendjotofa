@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import { COMPANIES } from "@/lib/companies";
+import { track } from "@/lib/track";
+import { SubmitMorph, type SubmitStatus } from "./submit-morph";
 
 /* Values posted as `subsidiary` to /api/contact (the route maps them to labels). */
 const ENQUIRY_OPTIONS: { value: string; label: string }[] = [
@@ -51,7 +53,13 @@ function validate(v: FormValues): Errors {
   return errors;
 }
 
-type Status = "idle" | "sending" | "sent" | "failed";
+/* Submitting morphs the button in place (label, spinner, tick) without
+   changing its width; on success the tick shows briefly, then a confirmation
+   rises in where the form was; a failure shows a calm inline message. Each
+   API answer is tracked as form_submit. */
+type Status = SubmitStatus;
+/** How long the tick shows on the button before the confirmation. */
+const DONE_MS = 650;
 
 export function Contact() {
   const [values, setValues] = useState<FormValues>(EMPTY);
@@ -76,6 +84,18 @@ export function Contact() {
     if (status === "sent") successRef.current?.focus();
   }, [status]);
 
+  // The tick shows on the button for a moment, then the confirmation.
+  useEffect(() => {
+    if (status !== "done") return;
+    const timer = window.setTimeout(() => {
+      setValues(EMPTY);
+      setErrors({});
+      setAttempted(false);
+      setStatus("sent");
+    }, DONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   const update = (name: Field, value: string | boolean) => {
     const next = { ...values, [name]: value } as FormValues;
     setValues(next);
@@ -85,7 +105,7 @@ export function Contact() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (status === "sending") return;
+    if (status === "sending" || status === "done") return;
     setAttempted(true);
     const found = validate(values);
     setErrors(found);
@@ -115,14 +135,15 @@ export function Contact() {
         | { success?: boolean; error?: string; fieldErrors?: Record<string, string> }
         | null;
 
+      const company = values.service || "general";
       if (res.ok && data?.success) {
+        track("form_submit", { form: "contact", company, result: "success" });
         setSentTo({ name: values.firstName.trim(), email: values.email.trim() });
-        setValues(EMPTY);
-        setErrors({});
-        setAttempted(false);
-        setStatus("sent");
+        setStatus("done");
         return;
       }
+
+      track("form_submit", { form: "contact", company, result: "error" });
 
       if (res.status === 400 && data?.fieldErrors) {
         const fe = data.fieldErrors;
@@ -139,6 +160,7 @@ export function Contact() {
       );
       setStatus("failed");
     } catch {
+      track("form_submit", { form: "contact", company: values.service || "general", result: "error" });
       setSendError(
         "We could not reach our server. Check your connection and try again, or call 0773 383 800 or email info@jotofagroup.co.tz."
       );
@@ -163,8 +185,6 @@ export function Contact() {
         {errors[name]}
       </p>
     ) : null;
-
-  const sending = status === "sending";
 
   return (
     <section className="contact-section">
@@ -212,8 +232,13 @@ export function Contact() {
           {/* Right: form */}
           <div className="contact-form-wrapper">
             {status === "sent" ? (
-              <div role="status" className="flex flex-col items-start py-6 sm:py-10">
-                <CheckCircle2 aria-hidden className="mb-5 h-10 w-10 text-jotofa-navy dark:text-white" strokeWidth={1.75} />
+              <div role="status" className="motion-enter flex flex-col items-start py-6 sm:py-10">
+                <span
+                  aria-hidden
+                  className="motion-pop mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-jotofa-navy text-white dark:bg-white dark:text-jotofa-navy"
+                >
+                  <Check className="h-6 w-6" strokeWidth={2.5} />
+                </span>
                 <h2 ref={successRef} tabIndex={-1} className="text-2xl font-bold text-jotofa-navy dark:text-white outline-none">
                   Thank you{sentTo.name ? `, ${sentTo.name}` : ""}. Your message has been sent.
                 </h2>
@@ -310,22 +335,19 @@ export function Contact() {
                   {errorText("consent")}
                 </div>
 
+                {/* Announces the sending step; success moves focus to the
+                    confirmation and a failure is announced by the alert. */}
+                <p aria-live="polite" className="sr-only">
+                  {status === "sending" ? "Sending your message." : status === "done" ? "Sent." : ""}
+                </p>
+
                 {status === "failed" && sendError && (
-                  <div role="alert" className="contact-alert">
+                  <div role="alert" className="contact-alert motion-fade">
                     {sendError}
                   </div>
                 )}
 
-                <button type="submit" className="submit-btn" disabled={sending} aria-busy={sending || undefined}>
-                  {sending ? (
-                    <>
-                      <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    "Send message"
-                  )}
-                </button>
+                <SubmitMorph status={status} label="Send message" className="submit-btn" />
               </form>
             )}
           </div>

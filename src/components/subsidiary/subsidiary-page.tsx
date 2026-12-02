@@ -68,7 +68,7 @@ export function SubsidiaryPage({
               </p>
 
               <div data-hero-actions className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <ActionLink action={hero.primary} variant="primary" />
+                <ActionLink action={hero.primary} variant="primary" sell="hero" />
                 <ActionLink action={hero.secondary ?? CALL_ACTION} variant="secondary" />
               </div>
 
@@ -112,6 +112,7 @@ export function SubsidiaryPage({
         intro={services.intro}
         groups={services.groups}
         serviceAction={services.serviceAction}
+        flow={services.flowAction && <ActionLink action={services.flowAction} variant="primary" />}
       />
 
       {children}
@@ -146,7 +147,7 @@ export function SubsidiaryPage({
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
-              <ActionLink action={closing.action} variant="primary" />
+              <ActionLink action={closing.action} variant="primary" sell="closing" />
               <ActionLink action={CALL_ACTION} variant="secondary" />
             </div>
           </div>

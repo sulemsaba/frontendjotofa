@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CompanySlug } from "@/lib/companies";
 import type { Testimonial } from "@/lib/testimonials-data";
 
@@ -42,12 +43,14 @@ export interface SubsidiaryPhone {
 }
 
 /** One photo with the services it illustrates (each photo is used once per page).
- *  App companies can show one or two phone screenshots instead of the photo. */
+ *  App companies can show one or two phone screenshots instead of the photo,
+ *  or their own media (e.g. the MangiPlus phone demo), keyed by `mediaKey`. */
 export type SubsidiaryServiceGroup = {
   services: SubsidiaryService[];
 } & (
-  | { image: string; imageAlt: string; phones?: undefined }
-  | { phones: SubsidiaryPhone[]; image?: undefined; imageAlt?: undefined }
+  | { image: string; imageAlt: string; phones?: undefined; media?: undefined }
+  | { phones: SubsidiaryPhone[]; image?: undefined; imageAlt?: undefined; media?: undefined }
+  | { media: ReactNode; mediaKey: string; image?: undefined; imageAlt?: undefined; phones?: undefined }
 );
 
 export interface SubsidiaryStat {
@@ -78,6 +81,9 @@ export interface SubsidiaryPageData {
     /** Optional link under each service that jumps to the page's form with
      *  that service chosen (the form listens for `data-preselect`). */
     serviceAction?: { label: string; href: string };
+    /** Shows the services as steps joined by a progress line that ends at
+     *  this button (for a single group of services). */
+    flowAction?: CompanyAction;
   };
   /** Omitted until the company has real client quotes. */
   testimonials?: {

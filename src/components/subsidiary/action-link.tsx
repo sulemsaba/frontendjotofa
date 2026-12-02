@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
+import type { SellPlacement } from "@/lib/track";
 import type { CompanyAction } from "./types";
 
 /* Buttons for company pages, coloured from the company theme variables set by
@@ -37,17 +38,21 @@ export function ActionLink({
   action,
   variant,
   className = "",
+  sell,
 }: {
   action: CompanyAction;
   variant: ActionVariant;
   className?: string;
+  /** Marks the company's sell button for click tracking (see click-tracking.tsx). */
+  sell?: SellPlacement;
 }) {
   const classes = `${VARIANTS[variant]} ${className}`;
   const { href, label } = action;
+  const dataSell = sell ? { "data-sell": sell } : {};
 
   if (action.external) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
+      <a href={href} target="_blank" rel="noopener noreferrer" className={classes} {...dataSell}>
         {label}
         <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0" />
         <span className="sr-only"> (opens in a new tab)</span>
@@ -56,7 +61,7 @@ export function ActionLink({
   }
   if (href.startsWith("tel:")) {
     return (
-      <a href={href} className={classes}>
+      <a href={href} className={classes} {...dataSell}>
         <Phone aria-hidden className="h-4 w-4 shrink-0" />
         {label}
       </a>
@@ -64,14 +69,14 @@ export function ActionLink({
   }
   if (href.startsWith("#")) {
     return (
-      <a href={href} className={classes}>
+      <a href={href} className={classes} {...dataSell}>
         {label}
         <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
       </a>
     );
   }
   return (
-    <Link href={href} className={classes}>
+    <Link href={href} className={classes} {...dataSell}>
       {label}
       <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
     </Link>

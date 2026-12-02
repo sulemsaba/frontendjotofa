@@ -113,7 +113,7 @@ export function UTECPage() {
               transformation services that connect businesses and communities across Tanzania.
             </p>
             <div data-hero-actions className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <ActionLink action={SHOP} variant="ink-primary" />
+              <ActionLink action={SHOP} variant="ink-primary" sell="hero" />
               <ActionLink action={CALL_ACTION} variant="ink-secondary" />
             </div>
             <p className="mt-5 text-base text-white/80">

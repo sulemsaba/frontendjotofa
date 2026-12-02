@@ -4,6 +4,7 @@ import { SubsidiaryPage } from "../subsidiary/subsidiary-page";
 import { ServiceRows } from "../subsidiary/service-rows";
 import { CtaBand } from "../subsidiary/sections";
 import { ActionLink, BRAND_FOCUS, CALL_ACTION, INK_FOCUS } from "../subsidiary/action-link";
+import { PhoneDemo, type PhoneDemoScreen } from "../subsidiary/phone-demo";
 import type { CompanyAction, SubsidiaryPageData } from "../subsidiary/types";
 import { companyBySlug, MANGIPLUS_PLAY_URL, MANGIPLUS_WEBSITE_URL } from "@/lib/companies";
 
@@ -16,6 +17,32 @@ import { companyBySlug, MANGIPLUS_PLAY_URL, MANGIPLUS_WEBSITE_URL } from "@/lib/
 const company = companyBySlug("foodbank");
 const ORDER: CompanyAction = { label: "Order on MangiPlus", href: MANGIPLUS_PLAY_URL, external: true };
 const CONTACT_FOODBANK: CompanyAction = { label: "Contact us", href: `/contact?enquiry=${company.slug}` };
+
+/* The MangiPlus phone demo in "How MangiPlus works": the screens are cropped
+   from the app's official Google Play screenshots (play-shot-3 to 6) and the
+   captions are those screenshots' own headlines. */
+const APP_SCREENS: PhoneDemoScreen[] = [
+  {
+    src: "/images/foodbank/screen-map.jpg",
+    alt: "MangiPlus screen for pinning a delivery location on a map",
+    caption: "Delivered to your door",
+  },
+  {
+    src: "/images/foodbank/screen-shops.jpg",
+    alt: "MangiPlus home screen with the delivery address, product categories and best-selling items from nearby shops",
+    caption: "Shops near you, in one app",
+  },
+  {
+    src: "/images/foodbank/screen-categories.jpg",
+    alt: "MangiPlus product list for the Cooking Oil & Fats category",
+    caption: "Find it fast by category",
+  },
+  {
+    src: "/images/foodbank/screen-account.jpg",
+    alt: "MangiPlus account screen with the option to open a wholesale account",
+    caption: "Buy wholesale for your business",
+  },
+];
 
 /* The product groups the app is confirmed to carry. Each opens MangiPlus on
    Google Play (the app has no public category links). */
@@ -46,18 +73,11 @@ const foodbank: SubsidiaryPageData = {
     heading: "How MangiPlus works",
     intro:
       "Order flour, rice, sugar, cooking oil, drinks, household items and more from your phone, in English or Kiswahili.",
+    flowAction: ORDER,
     groups: [
       {
-        phones: [
-          {
-            src: "/images/foodbank/phone-home.png",
-            alt: "MangiPlus home screen with product categories and best-selling items",
-          },
-          {
-            src: "/images/foodbank/phone-categories.png",
-            alt: "MangiPlus product list for the Cooking Oil & Fats category",
-          },
-        ],
+        media: <PhoneDemo screens={APP_SCREENS} label="MangiPlus app screens" />,
+        mediaKey: "mangiplus-phone-demo",
         services: [
           {
             title: "Shops that serve your area",

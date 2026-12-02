@@ -10,7 +10,14 @@ import type { CompanyAction } from "./types";
    hero buttons, the page's form or the site footer are on screen, so it never
    covers the form it points to. It starts hidden and only appears after the
    first check in the browser, so without JavaScript nothing is covered. While it shows,
-   globals.css lifts the floating WhatsApp button above it. */
+   globals.css lifts the floating WhatsApp button above it.
+
+   It also slides away while the visitor scrolls down (reading) and comes back
+   as soon as they scroll up. The direction only flips after 12px of travel the
+   same way, so small finger jitters do not make it bob. Transform only. */
+
+/** Scroll travel (px) in one direction before the bar changes state. */
+const DIRECTION_THRESHOLD = 12;
 
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--bar-accent)]";
@@ -30,13 +37,24 @@ export function CompanyActionBar({ sell, hideFor = [] }: { sell: CompanyAction; 
     if (targets.length === 0) return;
 
     let frame = 0;
+    let lastY = window.scrollY;
+    let travel = 0; // signed distance scrolled in the current direction
+    let goingDown = false;
     const update = () => {
       frame = 0;
+      const y = Math.max(0, window.scrollY);
+      const dy = y - lastY;
+      lastY = y;
+      if (dy !== 0) {
+        if (dy > 0 !== travel > 0) travel = 0;
+        travel += dy;
+        if (Math.abs(travel) >= DIRECTION_THRESHOLD) goingDown = travel > 0;
+      }
       const anyOnScreen = targets.some((el) => {
         const r = el.getBoundingClientRect();
         return r.bottom > 0 && r.top < window.innerHeight;
       });
-      setVisible(!anyOnScreen);
+      setVisible(!anyOnScreen && !goingDown);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -76,6 +94,7 @@ export function CompanyActionBar({ sell, hideFor = [] }: { sell: CompanyAction; 
             href={sell.href}
             target="_blank"
             rel="noopener noreferrer"
+            data-sell="mobile_bar"
             className={`${buttonBase} flex-[2] bg-[var(--brand)] text-[var(--brand-on)] hover:bg-[var(--brand-hover)] ${FOCUS}`}
           >
             <span className="truncate">{sell.label}</span>
@@ -85,6 +104,7 @@ export function CompanyActionBar({ sell, hideFor = [] }: { sell: CompanyAction; 
         ) : (
           <a
             href={sell.href}
+            data-sell="mobile_bar"
             className={`${buttonBase} flex-[2] bg-[var(--brand)] text-[var(--brand-on)] hover:bg-[var(--brand-hover)] ${FOCUS}`}
           >
             <span className="truncate">{sell.label}</span>
