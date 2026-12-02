@@ -31,8 +31,11 @@ interface MediaMultiColProps {
   reversed?: boolean;
 }
 
+/* Colours come from the theme tokens (foreground, ring), so inside a company
+   page the button takes that company's ink and focus colour. The cp-* classes
+   only animate inside a company page (globals.css). */
 const ctaClass =
-  "inline-flex items-center px-6 py-3 rounded-full border border-foreground/20 text-foreground hover:bg-foreground/5 hover:border-foreground/35 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "inline-flex min-h-11 items-center px-6 py-3 rounded-full border border-foreground/25 text-foreground hover:bg-foreground/5 hover:border-foreground/45 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export function MediaMultiCol({
   image,
@@ -50,8 +53,8 @@ export function MediaMultiCol({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 xl:gap-16 items-center">
           {/* Image */}
-          <div className={`relative ${reversed ? "lg:order-2" : "lg:order-1"}`}>
-            <div className="relative aspect-[5/4] w-full rounded-2xl overflow-hidden border border-border">
+          <div className={`cp-reveal relative ${reversed ? "lg:order-2" : "lg:order-1"}`}>
+            <div className="cp-media relative aspect-[5/4] w-full rounded-2xl overflow-hidden border border-border">
               <Image
                 src={image}
                 alt={imageAlt}
@@ -64,7 +67,7 @@ export function MediaMultiCol({
 
           {/* Content */}
           <div
-            className={`flex flex-col gap-6 sm:gap-7 ${reversed ? "lg:order-1" : "lg:order-2"}`}
+            className={`cp-reveal flex flex-col gap-6 sm:gap-7 ${reversed ? "lg:order-1" : "lg:order-2"}`}
           >
             <h2 className="text-3xl sm:text-4xl font-bold leading-tight tracking-tight text-foreground text-balance">
               {heading}

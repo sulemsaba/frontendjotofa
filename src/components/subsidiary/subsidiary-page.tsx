@@ -1,31 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
-import { PageLink } from "@/lib/page-context";
 import { TestimonialSlider } from "../testimonial-slider";
+import { ActionLink, BRAND_FOCUS, CALL_ACTION } from "./action-link";
+import { CompanyShell } from "./company-shell";
 import { ServiceRows } from "./service-rows";
 import type { SubsidiaryPageData, SubsidiaryStat } from "./types";
 
-/* Shared page template for the JOTOFA subsidiaries (Cleaning & Maids,
-   Staffing & Labour, and any company added later). Content comes from a
-   SubsidiaryPageData object; `children` render between the services and the
-   testimonials for company-specific extras. No entrance animations: the page
-   is fully visible without JavaScript. */
-
-const PHONE_DISPLAY = "0773 383 800";
-const PHONE_TEL = "+255773383800";
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy focus-visible:ring-offset-2 dark:focus-visible:ring-jotofa-accent";
-
-const PRIMARY_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-jotofa-navy px-7 py-3.5 font-semibold text-white transition-colors hover:bg-jotofa-navy-deep dark:bg-white dark:text-jotofa-navy dark:hover:bg-white/90 " +
-  FOCUS_RING;
-
-const SECONDARY_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-foreground/20 px-7 py-3.5 font-semibold text-foreground transition-colors hover:border-foreground/40 hover:bg-foreground/5 " +
-  FOCUS_RING;
+/* Shared page template for the JOTOFA subsidiaries. Content comes from a
+   SubsidiaryPageData object and everything is drawn in the company's own
+   palette (see company-theme.tsx). Order: company bar, hero, `afterHero`,
+   services, `children` (company extras such as a request form), testimonials,
+   closing call to action. Content is visible without JavaScript; the only
+   motion is the scroll-driven reveal in globals.css. */
 
 /* Static class strings so Tailwind can see them. */
 const STAT_COLUMNS: Record<number, string> = {
@@ -35,31 +22,14 @@ const STAT_COLUMNS: Record<number, string> = {
   4: "grid-cols-2 sm:grid-cols-4",
 };
 
-/* Contact link: plain /contact, or /contact?enquiry=... when the page
-   preselects its company in the enquiry form. */
-function ContactLink({ enquiry, className, children }: { enquiry?: string; className: string; children: ReactNode }) {
-  if (!enquiry) {
-    return (
-      <PageLink page="contact" className={className}>
-        {children}
-      </PageLink>
-    );
-  }
-  return (
-    <Link href={`/contact?enquiry=${encodeURIComponent(enquiry)}`} className={className}>
-      {children}
-    </Link>
-  );
-}
-
 function StatsRow({ stats }: { stats: SubsidiaryStat[] }) {
   if (stats.length === 0) return null;
   return (
     <dl
-      className={`mt-14 sm:mt-20 grid gap-x-6 gap-y-8 sm:gap-x-10 ${STAT_COLUMNS[stats.length] ?? "grid-cols-2 sm:grid-cols-4"}`}
+      className={`mt-14 sm:mt-16 grid gap-x-6 gap-y-8 sm:gap-x-10 ${STAT_COLUMNS[stats.length] ?? "grid-cols-2 sm:grid-cols-4"}`}
     >
       {stats.map((stat) => (
-        <div key={stat.label} className="flex flex-col-reverse justify-end border-t border-border pt-5">
+        <div key={stat.label} className="flex flex-col-reverse justify-end border-t border-foreground/15 pt-5">
           <dt className="mt-1.5 text-sm text-muted-foreground">{stat.label}</dt>
           <dd className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-foreground">
             {stat.value}
@@ -70,24 +40,26 @@ function StatsRow({ stats }: { stats: SubsidiaryStat[] }) {
   );
 }
 
-export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; children?: ReactNode }) {
-  const { name, hero, stats, services, testimonials, closing, enquiry } = data;
+export function SubsidiaryPage({
+  data,
+  afterHero,
+  children,
+}: {
+  data: SubsidiaryPageData;
+  afterHero?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { hero, stats, services, testimonials, closing } = data;
   const hasTestimonials = !!testimonials && testimonials.items.length > 0;
 
   return (
-    <div className="bg-background text-foreground">
+    <CompanyShell slug={data.company} bar={data.bar}>
       {/* Hero */}
-      <section className="bg-background">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-20 pb-16 sm:pb-20">
+      <section className="bg-[var(--brand-soft)]">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-16 pb-14 sm:pb-16">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="lg:col-span-6">
-              <p className="flex items-center gap-3 text-lg sm:text-xl text-foreground">
-                <span className="font-extrabold tracking-tight">JOTOFA</span>
-                <span aria-hidden className="h-6 w-[3px] rounded-full bg-jotofa-accent" />
-                <span className="font-semibold">{name}</span>
-              </p>
-
-              <h1 className="mt-6 text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.08] tracking-tight text-foreground text-balance">
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.08] tracking-tight text-foreground text-balance">
                 {hero.heading}
               </h1>
 
@@ -95,27 +67,22 @@ export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; c
                 {hero.intro}
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-3">
-                {hero.primaryAction && (
-                  <a
-                    href={hero.primaryAction.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${PRIMARY_BUTTON} focus-visible:ring-offset-background`}
-                  >
-                    {hero.primaryAction.label}
-                    <ArrowUpRight aria-hidden className="h-4 w-4" />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                )}
-                <ContactLink
-                  enquiry={enquiry}
-                  className={`${hero.primaryAction ? SECONDARY_BUTTON : PRIMARY_BUTTON} focus-visible:ring-offset-background`}
-                >
-                  {hero.ctaLabel}
-                  <ArrowRight aria-hidden className="h-4 w-4" />
-                </ContactLink>
+              <div data-hero-actions className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <ActionLink action={hero.primary} variant="primary" />
+                <ActionLink action={hero.secondary ?? CALL_ACTION} variant="secondary" />
               </div>
+
+              {hero.note && (
+                <p className="mt-6 text-base text-foreground">
+                  {hero.note.text}{" "}
+                  <Link
+                    href={hero.note.link.href}
+                    className={`inline-flex min-h-11 items-center rounded-sm font-semibold text-[var(--brand-text)] underline decoration-[color:var(--brand-text)]/40 underline-offset-4 hover:decoration-[color:var(--brand-text)] ${BRAND_FOCUS}`}
+                  >
+                    {hero.note.link.label}
+                  </Link>
+                </p>
+              )}
             </div>
 
             <div className="lg:col-span-6">
@@ -137,24 +104,41 @@ export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; c
         </div>
       </section>
 
-      <ServiceRows heading={services.heading} intro={services.intro} groups={services.groups} />
+      {afterHero}
+
+      <ServiceRows
+        sectionId="services"
+        heading={services.heading}
+        intro={services.intro}
+        groups={services.groups}
+        serviceAction={services.serviceAction}
+      />
 
       {children}
 
       {hasTestimonials && (
         <TestimonialSlider
+          id="reviews"
+          tone="brand"
           title={testimonials.title}
           subtitle={testimonials.subtitle}
           testimonials={testimonials.items}
         />
       )}
 
-      {/* Closing call to action (needs its own top space when no testimonials precede it) */}
-      <section className={`bg-background pb-16 sm:pb-24 ${hasTestimonials ? "" : "pt-16 sm:pt-24"}`}>
+      {/* Closing call to action, always with the phone number beside it */}
+      <section
+        id="contact"
+        aria-labelledby="closing-heading"
+        className={`bg-background pb-16 sm:pb-24 ${hasTestimonials ? "pt-4" : "pt-16 sm:pt-24"}`}
+      >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-8 rounded-2xl border border-border bg-card px-6 py-10 sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:px-14 lg:py-14">
+          <div className="cp-reveal flex flex-col gap-8 rounded-2xl border border-border bg-[var(--brand-soft)] px-6 py-10 sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:px-14 lg:py-14">
             <div className="max-w-2xl">
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-card-foreground text-balance">
+              <h2
+                id="closing-heading"
+                className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground text-balance"
+              >
                 {closing.heading}
               </h2>
               <p className="mt-3 text-base sm:text-lg leading-relaxed text-muted-foreground text-pretty">
@@ -162,18 +146,12 @@ export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; c
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
-              <ContactLink enquiry={enquiry} className={`${PRIMARY_BUTTON} focus-visible:ring-offset-card`}>
-                {closing.ctaLabel}
-                <ArrowRight aria-hidden className="h-4 w-4" />
-              </ContactLink>
-              <a href={`tel:${PHONE_TEL}`} className={`${SECONDARY_BUTTON} focus-visible:ring-offset-card`}>
-                <Phone aria-hidden className="h-4 w-4" />
-                Call {PHONE_DISPLAY}
-              </a>
+              <ActionLink action={closing.action} variant="primary" />
+              <ActionLink action={CALL_ACTION} variant="secondary" />
             </div>
           </div>
         </div>
       </section>
-    </div>
+    </CompanyShell>
   );
 }

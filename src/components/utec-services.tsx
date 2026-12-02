@@ -1,5 +1,10 @@
 import Image from "next/image";
-import { PageLink } from "@/lib/page-context";
+import { ArrowRight } from "lucide-react";
+import { BRAND_FOCUS } from "./subsidiary/action-link";
+
+/* UTEC Solutions' five service areas, drawn in the UTEC theme (red and black,
+   see subsidiary/company-theme.tsx). Each band links to the quote form on the
+   page (#quote) with the service noted in the request. */
 
 interface Service {
   id: string;
@@ -90,7 +95,7 @@ function ServiceBand({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-center">
           {/* Text */}
-          <div className={reversed ? "lg:order-2" : ""}>
+          <div className={`cp-reveal ${reversed ? "lg:order-2" : ""}`}>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-4 leading-tight">
               {service.title}
             </h3>
@@ -104,24 +109,30 @@ function ServiceBand({
                 <li key={h} className="flex items-start gap-2.5">
                   <span
                     aria-hidden
-                    className="mt-[0.6em] w-1.5 h-1.5 rounded-full bg-foreground/40 shrink-0"
+                    className="mt-[0.6em] w-1.5 h-1.5 rounded-full bg-[var(--brand-text)] shrink-0"
                   />
                   <span className="text-sm text-foreground/85">{h}</span>
                 </li>
               ))}
             </ul>
 
-            <PageLink
-              page="contact"
-              className="inline-flex items-center px-6 py-3 rounded-full border border-foreground/20 text-foreground hover:bg-foreground/5 hover:border-foreground/35 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            <a
+              href="#quote"
+              data-preselect={service.title}
+              className={`group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[color:var(--brand-text)]/40 px-5 text-[15px] font-semibold text-[var(--brand-text)] transition-colors duration-150 ease-out hover:border-[color:var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-on)] ${BRAND_FOCUS}`}
             >
-              Talk to our team
-            </PageLink>
+              Request a quote
+              <span className="sr-only">: {service.title}</span>
+              <ArrowRight
+                aria-hidden
+                className="h-4 w-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+              />
+            </a>
           </div>
 
           {/* Image */}
-          <div className={reversed ? "lg:order-1" : ""}>
-            <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-border">
+          <div className={`cp-reveal ${reversed ? "lg:order-1" : ""}`}>
+            <div className="cp-media relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-border">
               <Image
                 src={service.image}
                 alt={service.imageAlt}
@@ -140,12 +151,13 @@ function ServiceBand({
 export function UtecServices() {
   return (
     <section
+      id="services"
       className="relative w-full bg-background border-t border-border"
       aria-labelledby="utec-services-heading"
     >
       {/* Section header */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 lg:pt-24 pb-2">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        <div className="cp-reveal flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <h2
             id="utec-services-heading"
             className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground"

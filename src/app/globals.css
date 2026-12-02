@@ -858,3 +858,189 @@
     animation: none;
   }
 }
+
+/* ═══════════════════════════════════════════
+   COMPANY PAGES (/utec, /cleaning, /staffing, /foodbank)
+   Each company page is wrapped in <CompanyTheme> (src/components/subsidiary/
+   company-theme.tsx), which sets data-company plus the company's light (--l-*)
+   and dark (--d-*) tones from src/lib/companies.ts as inline custom properties.
+   These rules pick the set for the active theme and point the shared tokens
+   (text, muted text, borders, tints, ring) at the brand, so shared pieces such
+   as ServiceRows take the company's colours. Group pages never render
+   data-company, so they stay navy. The dark background stays the site's navy.
+   ═══════════════════════════════════════════ */
+[data-company] {
+  --brand: var(--l-fill);
+  --brand-hover: var(--l-fill-hover);
+  --brand-on: var(--l-on-fill);
+  --brand-text: var(--l-text);
+  --brand-ring: var(--l-ring);
+  --brand-soft: var(--l-soft);
+  --brand-ink: var(--l-ink);
+  --bar-bg: var(--l-bar-bg);
+  --bar-text: var(--l-bar-text);
+  --bar-accent: var(--l-bar-accent);
+  --bar-border: var(--l-bar-border);
+
+  --foreground: var(--l-page-text);
+  --card-foreground: var(--l-page-text);
+  --popover-foreground: var(--l-page-text);
+  --secondary-foreground: var(--l-page-text);
+  --accent-foreground: var(--l-page-text);
+  --muted-foreground: var(--l-page-muted);
+  --muted: var(--l-soft);
+  --secondary: var(--l-soft);
+  --accent: var(--l-soft);
+  --border: color-mix(in srgb, var(--l-page-text) 11%, transparent);
+  --input: color-mix(in srgb, var(--l-page-text) 16%, transparent);
+  --ring: var(--l-ring);
+  /* Input boundary: >= 3:1 against white and the soft tint. */
+  --field-border: color-mix(in srgb, var(--l-page-text) 62%, white);
+  --field-bg: #FFFFFF;
+  --error-text: #B42318;
+
+  accent-color: var(--brand);
+  caret-color: var(--brand-text);
+}
+
+.dark [data-company] {
+  --brand: var(--d-fill);
+  --brand-hover: var(--d-fill-hover);
+  --brand-on: var(--d-on-fill);
+  --brand-text: var(--d-text);
+  --brand-ring: var(--d-ring);
+  --brand-soft: var(--d-soft);
+  --brand-ink: var(--d-ink);
+  --bar-bg: var(--d-bar-bg);
+  --bar-text: var(--d-bar-text);
+  --bar-accent: var(--d-bar-accent);
+  --bar-border: var(--d-bar-border);
+
+  --foreground: var(--d-page-text);
+  --card-foreground: var(--d-page-text);
+  --popover-foreground: var(--d-page-text);
+  --secondary-foreground: var(--d-page-text);
+  --accent-foreground: var(--d-page-text);
+  --muted-foreground: var(--d-page-muted);
+  /* Cards and tints use the company's dark tint, where its light brand text
+     keeps >= 4.5:1 (the navy card #0A4A75 would not for red and orange). */
+  --card: var(--d-soft);
+  --popover: var(--d-soft);
+  --muted: var(--d-soft);
+  --secondary: var(--d-soft);
+  --accent: var(--d-soft);
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: var(--d-ring);
+  --field-border: rgba(255, 255, 255, 0.55);
+  --field-bg: rgba(0, 0, 0, 0.22);
+  --error-text: #FECDCA;
+  color-scheme: dark;
+}
+
+[data-company] ::selection {
+  background: color-mix(in srgb, var(--brand) 24%, transparent);
+  color: inherit;
+}
+.dark [data-company] ::selection {
+  background: color-mix(in srgb, var(--brand-text) 34%, transparent);
+}
+
+/* The group header (56px, 64px from sm) and the sticky company bar (96px in
+   two rows below lg, 56px from lg) stay on screen: anchor jumps and keyboard
+   focus scroll targets clear of both. */
+html:has([data-company]) { scroll-padding-top: 10rem; }
+@media (min-width: 640px) {
+  html:has([data-company]) { scroll-padding-top: 10.5rem; }
+}
+@media (min-width: 1024px) {
+  html:has([data-company]) { scroll-padding-top: 8.5rem; }
+}
+
+/* Company bar: hide the scrollbar of the swipeable section row on phones. */
+.company-bar-row { scrollbar-width: none; }
+.company-bar-row::-webkit-scrollbar { display: none; }
+
+/* Company enquiry forms (booking, hiring, quote): labelled fields with a
+   visible boundary, brand focus ring and plain-language error states. */
+.company-field {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  font: inherit;
+  font-size: 16px; /* keeps iOS from zooming into the field */
+  line-height: 1.5;
+  color: var(--foreground);
+  transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+.company-field::placeholder { color: var(--muted-foreground); opacity: 1; }
+.company-field:hover { border-color: var(--foreground); }
+.company-field:focus {
+  outline: none;
+  border-color: var(--brand-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-ring) 30%, transparent);
+}
+.company-field[aria-invalid="true"] { border-color: var(--error-text); }
+.company-field[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--error-text) 28%, transparent);
+}
+.company-field:disabled { opacity: 0.7; cursor: not-allowed; }
+select.company-field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px;
+  cursor: pointer;
+}
+select.company-field[data-empty] { color: var(--muted-foreground); }
+select.company-field option { color: var(--foreground); background: var(--card); }
+textarea.company-field { min-height: 120px; resize: vertical; }
+.company-error { color: var(--error-text); }
+
+/* Company pages, phones: while the bottom action bar shows (60px plus the
+   safe area), the floating WhatsApp button sits above it instead of on it. */
+html:has([data-company]) [data-floating-actions] {
+  transition: bottom 0.2s ease-out;
+}
+@media (max-width: 767px) {
+  html:has([data-company-actionbar][data-visible="true"]) [data-floating-actions] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ═══════════════════════════════════════════
+   COMPANY PAGES: SCROLL-DRIVEN MOTION
+   Used only inside [data-company]. Everything is fully visible by default:
+   the effect exists only where the browser supports scroll timelines and the
+   visitor has not asked for reduced motion, and it is tied to scroll position
+   (not time), so a jump to an anchor lands on finished content. No JavaScript
+   gates visibility; nothing on the hero headline animates.
+     .cp-reveal  fade in with a 14px rise (headings, rows, cards, steps)
+     .cp-media   the image inside a frame settles from 1.04 to 1
+   ═══════════════════════════════════════════ */
+@keyframes cp-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cp-settle {
+  from { transform: scale(1.04); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-company] .cp-reveal {
+      animation: cp-rise cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+    [data-company] .cp-media img {
+      animation: cp-settle cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}

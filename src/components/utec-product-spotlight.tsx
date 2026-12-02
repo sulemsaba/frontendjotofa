@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { productDetailUrl } from "@/lib/store-config";
 
 interface FeaturedProduct {
@@ -25,7 +25,7 @@ interface FeaturedProduct {
  * fetch from the managed spotlight table; the component below stays the same.
  *
  * The products sit on one white plate in light and dark mode, because the
- * black radio cut-outs disappear on a navy background.
+ * black radio cut-outs disappear on a dark background.
  */
 const SPOTLIGHT_PRODUCTS: FeaturedProduct[] = [
   {
@@ -79,6 +79,16 @@ function formatPrice(value: number | null, currency: string): string | null {
   }
 }
 
+/** "Save $13" when the store shows a discount (both prices are real store data). */
+function savingLabel(product: FeaturedProduct): string | null {
+  if (!product.hasDiscount || product.originPrice == null || product.discountPrice == null) return null;
+  const saving = product.originPrice - product.discountPrice;
+  if (saving <= 0) return null;
+  return formatPrice(saving, product.currency);
+}
+
+/* The plate is white in both themes, so text here uses the UTEC light tones
+   (--l-*) set by <CompanyTheme>, not the theme-dependent ones. */
 function SpotlightItem({
   product,
   index,
@@ -88,9 +98,10 @@ function SpotlightItem({
 }) {
   const origin = formatPrice(product.originPrice, product.currency);
   const discount = formatPrice(product.discountPrice, product.currency);
+  const saving = savingLabel(product);
 
   return (
-    <li className="group flex flex-col px-6 sm:px-8 py-8 md:py-10">
+    <li className="cp-reveal group flex flex-col px-6 sm:px-8 py-8 md:py-10">
       {/* Image (decorative duplicate of the product link below) */}
       <a
         href={product.url}
@@ -98,7 +109,7 @@ function SpotlightItem({
         rel="noopener noreferrer"
         tabIndex={-1}
         aria-hidden
-        className="relative block h-[220px] sm:h-[280px] lg:h-[320px] w-full"
+        className="relative block h-[220px] sm:h-[280px] lg:h-[300px] w-full"
       >
         <Image
           src={product.image}
@@ -113,23 +124,24 @@ function SpotlightItem({
       {/* Info */}
       <div className="flex flex-col flex-1 mt-6">
         <h3
-          className="text-base sm:text-lg font-semibold text-jotofa-navy leading-snug mb-2 md:min-h-[2lh]"
+          className="text-base sm:text-lg font-semibold text-[var(--l-page-text)] leading-snug mb-2 md:min-h-[2lh]"
           title={product.name}
         >
           {product.name}
         </h3>
 
-        <p className="flex items-baseline gap-2 flex-wrap mb-5 tabular-nums">
+        <p className="flex items-baseline gap-x-2 gap-y-1 flex-wrap mb-5 tabular-nums">
           {product.hasDiscount && discount ? (
             <>
-              <span className="text-xl font-bold text-jotofa-navy">{discount}</span>
-              <span className="text-sm text-jotofa-navy/70 line-through">
+              <span className="text-xl font-bold text-[var(--l-page-text)]">{discount}</span>
+              <span className="text-sm text-[var(--l-page-muted)] line-through">
                 <span className="sr-only">Was </span>
                 {origin}
               </span>
+              {saving && <span className="text-sm font-semibold text-[var(--l-text)]">Save {saving}</span>}
             </>
           ) : (
-            <span className="text-xl font-bold text-jotofa-navy">{origin}</span>
+            <span className="text-xl font-bold text-[var(--l-page-text)]">{origin}</span>
           )}
         </p>
 
@@ -137,11 +149,11 @@ function SpotlightItem({
           href={product.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-auto self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border border-jotofa-navy/20 text-jotofa-navy hover:bg-jotofa-navy hover:text-white hover:border-jotofa-navy transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+          className="mt-auto self-start inline-flex min-h-11 items-center gap-2 px-5 rounded-full text-sm font-semibold bg-[var(--l-fill)] text-[var(--l-on-fill)] hover:bg-[var(--l-fill-hover)] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--l-ring)]"
         >
-          View product
-          <span className="sr-only"> {product.name} on the UTEC store (opens in a new tab)</span>
-          <ExternalLink aria-hidden className="w-3.5 h-3.5" />
+          Buy on store
+          <span className="sr-only">: {product.name} on the UTEC store (opens in a new tab)</span>
+          <ArrowUpRight aria-hidden className="w-4 h-4" />
         </a>
       </div>
     </li>
@@ -153,26 +165,27 @@ export function UtecProductSpotlight() {
 
   return (
     <section
-      className="relative py-16 sm:py-20 bg-background border-t border-border"
+      id="products"
+      className="relative py-16 sm:py-20 bg-background"
       aria-labelledby="utec-spotlight-heading"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-10 sm:mb-12 max-w-2xl">
+        <div className="cp-reveal mb-10 sm:mb-12 max-w-2xl">
           <h2
             id="utec-spotlight-heading"
             className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-3"
           >
-            Product spotlight
+            Featured products
           </h2>
           <p className="text-muted-foreground leading-relaxed">
-            A hand-picked selection from the UTEC Solutions online store. Click
-            any item to view full details and purchase on the store.
+            A hand-picked selection from the UTEC Solutions online store. Choose any item to see full
+            details and buy it on the store.
           </p>
         </div>
 
         {/* One white plate, products separated by hairlines */}
-        <ul className="grid grid-cols-1 md:grid-cols-3 rounded-2xl border border-border bg-white divide-y md:divide-y-0 md:divide-x divide-jotofa-navy/10">
+        <ul className="grid grid-cols-1 md:grid-cols-3 rounded-2xl border border-border bg-white divide-y md:divide-y-0 md:divide-x divide-[color:var(--l-page-text)]/10">
           {products.map((p, i) => (
             <SpotlightItem key={p.id} product={p} index={i} />
           ))}

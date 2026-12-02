@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Radio } from "lucide-react";
+import { ArrowUpRight, Radio } from "lucide-react";
 import { storeProductsPageUrl } from "@/lib/store-config";
+import { actionClass, BRAND_FOCUS } from "./subsidiary/action-link";
+
+/* The live UTEC catalog (repeaters, mobile and portable radios), drawn in the
+   UTEC theme. Category chips filter the rows; every product opens its page on
+   the UTEC store. Product images sit on a white plate in both themes. */
 
 interface CatalogProduct {
   id: string;
@@ -23,8 +28,6 @@ interface CatalogRow {
   products: CatalogProduct[];
 }
 
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-navy dark:focus-visible:ring-jotofa-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** Whole amounts show no decimals; TZS never shows decimals. */
 function formatPrice(value: number | null, currency: string): string | null {
@@ -48,12 +51,12 @@ function CatalogCard({ product }: { product: CatalogProduct }) {
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <li>
+    <li className="cp-reveal">
       <a
         href={product.url}
         target="_blank"
         rel="noopener noreferrer"
-        className={`group flex flex-col h-full rounded-2xl border border-border bg-card overflow-hidden hover:border-foreground/25 transition-colors ${focusRing}`}
+        className={`group flex flex-col h-full rounded-2xl border border-border bg-card overflow-hidden hover:border-[color:var(--brand)] transition-colors duration-150 ease-out ${BRAND_FOCUS}`}
       >
         {/* Image - white plate in both themes so dark product shots stay visible */}
         <div className="relative aspect-square bg-white overflow-hidden">
@@ -68,7 +71,7 @@ function CatalogCard({ product }: { product: CatalogProduct }) {
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
-              <Radio aria-hidden className="w-12 h-12 text-jotofa-navy/20" />
+              <Radio aria-hidden className="w-12 h-12 text-[var(--l-page-text)]/20" />
             </div>
           )}
         </div>
@@ -79,7 +82,7 @@ function CatalogCard({ product }: { product: CatalogProduct }) {
             {product.name}
           </h4>
 
-          <p className="mt-auto flex items-baseline gap-2 flex-wrap tabular-nums">
+          <p className="mt-auto flex items-baseline gap-x-2 gap-y-0.5 flex-wrap tabular-nums">
             {product.hasDiscount && discount ? (
               <>
                 <span className="text-base font-bold text-foreground">{discount}</span>
@@ -94,6 +97,10 @@ function CatalogCard({ product }: { product: CatalogProduct }) {
               <span className="text-sm text-muted-foreground">Price on request</span>
             )}
           </p>
+          <span className="mt-3 inline-flex min-h-9 items-center gap-1 self-start rounded-full bg-[var(--brand)] px-3.5 text-[13px] font-semibold text-[var(--brand-on)] transition-colors duration-150 ease-out group-hover:bg-[var(--brand-hover)]">
+            Buy on store
+            <ArrowUpRight aria-hidden className="h-3.5 w-3.5" />
+          </span>
           <span className="sr-only"> (opens the UTEC store in a new tab)</span>
         </div>
       </a>
@@ -121,11 +128,9 @@ function RowSkeleton() {
   );
 }
 
-const primaryButton =
-  "inline-flex items-center gap-2 px-7 py-3 rounded-full font-semibold transition-colors bg-jotofa-navy text-white hover:bg-jotofa-navy-deep dark:bg-white dark:text-jotofa-navy dark:hover:bg-white/90";
-
 export function UtecProductRepeater() {
   const [rows, setRows] = useState<CatalogRow[]>([]);
+  const [filter, setFilter] = useState<string>("all");
   const [status, setStatus] = useState<"loading" | "success" | "error">(
     "loading"
   );
@@ -168,12 +173,12 @@ export function UtecProductRepeater() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-12 max-w-2xl">
+        <div className="cp-reveal mb-8 max-w-2xl">
           <h2
             id="utec-catalog-heading"
             className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-3"
           >
-            Explore the catalog
+            Shop by category
           </h2>
           <p className="text-muted-foreground leading-relaxed">
             Real products, live prices, straight from the UTEC Solutions store.
@@ -194,12 +199,35 @@ export function UtecProductRepeater() {
           </div>
         )}
 
+        {status === "success" && rows.length > 1 && (
+          <div role="group" aria-label="Show products by category" className="mb-10 flex flex-wrap gap-2">
+            {[{ key: "all", label: "All products" }, ...rows].map((chip) => {
+              const on = filter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setFilter(chip.key)}
+                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150 ease-out ${BRAND_FOCUS} ${
+                    on
+                      ? "border-[color:var(--brand)] bg-[var(--brand)] text-[var(--brand-on)]"
+                      : "border-foreground/25 text-foreground hover:border-foreground/50 hover:bg-foreground/5"
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {status === "success" && (
           <div className="space-y-14 sm:space-y-16">
-            {rows.map((row) => (
+            {rows.filter((row) => filter === "all" || row.key === filter).map((row) => (
               <div key={row.key}>
                 {/* Row header */}
-                <div className="mb-6">
+                <div className="cp-reveal mb-6">
                   <h3 className="text-xl font-bold text-foreground leading-tight">
                     {row.label}
                   </h3>
@@ -230,16 +258,16 @@ export function UtecProductRepeater() {
           </div>
         )}
 
-        {/* The one store call to action for the spotlight + catalog */}
+        {/* The store call to action for the spotlight and the catalog */}
         <div className="mt-12">
           <a
             href={storeProductsPageUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${primaryButton} ${focusRing}`}
+            className={actionClass("primary")}
           >
             {status === "error" ? "Visit the UTEC store" : "Browse all products"}
-            <ArrowRight aria-hidden className="w-4 h-4" />
+            <ArrowUpRight aria-hidden className="w-4 h-4" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </div>

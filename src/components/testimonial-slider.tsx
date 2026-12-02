@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { ScrollReveal } from "./scroll-reveal";
 import type { Testimonial } from "@/lib/testimonials-data";
 
@@ -8,7 +8,33 @@ interface TestimonialSliderProps {
   title: React.ReactNode;
   subtitle?: string;
   testimonials: Testimonial[];
+  /** Section id, for in-page links. */
+  id?: string;
+  /** "group" (default) draws the JOTOFA navy cards; "brand" uses the company
+   *  theme variables of a company page (see subsidiary/company-theme.tsx). */
+  tone?: "group" | "brand";
 }
+
+/* Class sets per tone. The group strings are the original ones. */
+const TONES = {
+  group: {
+    frameFocus:
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent focus-visible:ring-offset-4 focus-visible:ring-offset-background",
+    card: "bg-jotofa-navy text-white dark:bg-jotofa-navy-card dark:border dark:border-white/10",
+    dotFocus: "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent",
+    dotOn: "w-6 h-2.5 bg-jotofa-navy dark:bg-white",
+    dotOff:
+      "w-2.5 h-2.5 bg-jotofa-navy/30 dark:bg-white/30 group-hover/dot:bg-jotofa-navy/60 dark:group-hover/dot:bg-white/60",
+  },
+  brand: {
+    frameFocus:
+      "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--brand-ring)]",
+    card: "bg-[var(--brand-ink)] text-white dark:border dark:border-white/10",
+    dotFocus: "focus-visible:outline-2 focus-visible:outline-[color:var(--brand-ring)]",
+    dotOn: "w-6 h-2.5 bg-[var(--brand-text)]",
+    dotOff: "w-2.5 h-2.5 bg-foreground/30 group-hover/dot:bg-foreground/60",
+  },
+} as const;
 
 /* ──────────────────────────────────────────────────────────────────────────
    Filmstrip carousel: one row of cards that slides one step at a time. The
@@ -22,7 +48,19 @@ interface TestimonialSliderProps {
    (the home page hydrates this chunk late). Cards grow with their quote: no
    fixed height, no truncation.
    ────────────────────────────────────────────────────────────────────────── */
-export function TestimonialSlider({ title, subtitle, testimonials }: TestimonialSliderProps) {
+// prefers-reduced-motion as an external store (no setState inside an effect).
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia(REDUCED_MOTION);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+function getReducedMotion() {
+  return window.matchMedia(REDUCED_MOTION).matches;
+}
+
+export function TestimonialSlider({ title, subtitle, testimonials, id, tone = "group" }: TestimonialSliderProps) {
+  const look = TONES[tone];
   const n = testimonials.length;
   const looped = n > 1;
   const CLONES = 2; // per side - enough for the neighbour peek at the seams
@@ -41,17 +79,10 @@ export function TestimonialSlider({ title, subtitle, testimonials }: Testimonial
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => false);
   const startX = useRef(0);
   const movedRef = useRef(false);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = () => setReducedMotion(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   // Centre card `pos` in the frame: 50cqw - half a card - pos * (card + gap).
   const translate = `translateX(calc(50cqw - var(--card-w) / 2 - ${pos} * (var(--card-w) + var(--gap)) + ${dragging ? dragX : 0}px))`;
@@ -128,12 +159,13 @@ export function TestimonialSlider({ title, subtitle, testimonials }: Testimonial
 
   return (
     <section
+      id={id}
       className="relative py-14 sm:py-20 bg-background"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <ScrollReveal className="text-center mb-10 sm:mb-12">
+        <ScrollReveal className={`text-center mb-10 sm:mb-12${tone === "brand" ? " cp-reveal" : ""}`}>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground text-balance">
             {title}
           </h2>
@@ -162,7 +194,7 @@ export function TestimonialSlider({ title, subtitle, testimonials }: Testimonial
           onTouchMove={(e) => onMove(e.touches[0].clientX)}
           onTouchEnd={onUp}
           onTouchCancel={onUp}
-          className="@container overflow-hidden select-none rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+          className={`@container overflow-hidden select-none rounded-[20px] ${look.frameFocus}`}
           style={{ touchAction: "pan-y", cursor: dragging ? "grabbing" : "grab" }}
         >
           <div
@@ -179,7 +211,7 @@ export function TestimonialSlider({ title, subtitle, testimonials }: Testimonial
                 <figure
                   key={i}
                   aria-hidden={!isCenter}
-                  className="flex-shrink-0 flex flex-col justify-between gap-6 rounded-[20px] p-6 sm:p-7 bg-jotofa-navy text-white dark:bg-jotofa-navy-card dark:border dark:border-white/10"
+                  className={`flex-shrink-0 flex flex-col justify-between gap-6 rounded-[20px] p-6 sm:p-7 ${look.card}`}
                   style={{
                     width: "var(--card-w)",
                     opacity: isCenter ? 1 : 0.5,
@@ -211,13 +243,11 @@ export function TestimonialSlider({ title, subtitle, testimonials }: Testimonial
                 onClick={() => { setPaused(true); goToReal(i); }}
                 aria-label={`Show testimonial ${i + 1} of ${n}: ${t.role}, ${t.client}`}
                 aria-current={i === activeReal ? "true" : undefined}
-                className="group/dot grid place-items-center h-8 w-8 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jotofa-accent"
+                className={`group/dot grid place-items-center h-8 w-8 rounded-full ${look.dotFocus}`}
               >
                 <span
                   className={`block rounded-full transition-all duration-300 ${
-                    i === activeReal
-                      ? "w-6 h-2.5 bg-jotofa-navy dark:bg-white"
-                      : "w-2.5 h-2.5 bg-jotofa-navy/30 dark:bg-white/30 group-hover/dot:bg-jotofa-navy/60 dark:group-hover/dot:bg-white/60"
+                    i === activeReal ? look.dotOn : look.dotOff
                   }`}
                 />
               </button>
