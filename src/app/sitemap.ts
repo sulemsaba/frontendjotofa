@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getNews } from "@/lib/api";
 import { SITE_URL } from "@/lib/seo";
+import { COMPANIES } from "@/lib/companies";
 
 type Entry = MetadataRoute.Sitemap[number];
 
@@ -11,9 +12,7 @@ const STATIC_ROUTES: Array<[path: string, changeFrequency: Entry["changeFrequenc
   ["", "weekly", 1.0],
   ["/about", "monthly", 0.9],
   ["/businesses", "monthly", 0.9],
-  ["/utec", "monthly", 0.9],
-  ["/cleaning", "monthly", 0.9],
-  ["/staffing", "monthly", 0.9],
+  ...COMPANIES.map((c): [string, Entry["changeFrequency"], number] => [c.route, "monthly", 0.9]),
   ["/careers", "weekly", 0.8],
   ["/news", "weekly", 0.8],
   ["/contact", "yearly", 0.7],

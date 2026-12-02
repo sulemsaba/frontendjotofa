@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { PageId, PageLink } from "@/lib/page-context";
 import { storeProductsPageUrl } from "@/lib/store-config";
+import { COMPANIES, MANGIPLUS_PLAY_URL, type CompanySlug } from "@/lib/companies";
 
 /* ──────────────────────────────────────────────────────────────────────────
    "Our Businesses" - the holding-company directory.
@@ -10,7 +11,8 @@ import { storeProductsPageUrl } from "@/lib/store-config";
      1. Hero          headline + one-paragraph intro
      2. Subsidiaries  one image-led row per subsidiary (photo on alternating
                       sides): name, what it does, its service lines, a link
-                      to its own page and, for UTEC, the online store
+                      to its own page and, for UTEC and FoodBank, the online
+                      store or app
      3. Group facts   the group's figures as plain typography on navy
      4. Contact CTA
 
@@ -24,22 +26,25 @@ const focusRing =
 
 const primaryButton = `inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-jotofa-navy text-white dark:bg-white dark:text-jotofa-navy text-sm font-semibold transition-colors duration-150 hover:bg-jotofa-navy-deep dark:hover:bg-white/90 cursor-pointer ${focusRing}`;
 
-interface Business {
-  id: PageId;
-  name: string;
+/* Page-specific copy per company; names, routes and photos come from
+   lib/companies so every list on the site stays in step. */
+interface BusinessCopy {
   description: string;
   services: string[];
-  image: string;
   imageAlt: string;
   /** Only subsidiaries that have a real logo asset get a logo plate. */
   logo?: { src: string; width: number; height: number };
   store?: { label: string; url: string };
 }
 
-const businesses: Business[] = [
-  {
-    id: "utec",
-    name: "UTEC Solutions",
+interface Business extends BusinessCopy {
+  id: PageId;
+  name: string;
+  image: string;
+}
+
+const copy: Record<CompanySlug, BusinessCopy> = {
+  utec: {
     description:
       "Two-way radios, security system installation and sales, general ICT and solar power for businesses across Tanzania.",
     services: [
@@ -49,14 +54,11 @@ const businesses: Business[] = [
       "IT & ICT solutions",
       "Solar power systems",
     ],
-    image: "/images/subsidiaries/utec.jpg",
     imageAlt: "A technician walking through a server room",
     logo: { src: "/images/utec-logo.png", width: 480, height: 270 },
     store: { label: "Visit the UTEC online store", url: storeProductsPageUrl() },
   },
-  {
-    id: "cleaning",
-    name: "Cleaning & Maids",
+  cleaning: {
     description:
       "Premium cleaning and housekeeping for commercial, residential, and industrial spaces. We deliver hygiene and pristine environments through trained, supervised crews.",
     services: [
@@ -66,12 +68,9 @@ const businesses: Business[] = [
       "Specialized sanitization",
       "Staffed housekeeping",
     ],
-    image: "/images/subsidiaries/cleaning.jpg",
     imageAlt: "Two cleaners wiping down desks and windows in an office",
   },
-  {
-    id: "staffing",
-    name: "Staffing & Labour",
+  staffing: {
     description:
       "Connecting talent with opportunity - skilled and semi-skilled labour supply, recruitment, and workforce management for industries across Tanzania.",
     services: [
@@ -81,10 +80,29 @@ const businesses: Business[] = [
       "Training & development",
       "HR consulting",
     ],
-    image: "/images/subsidiaries/staffing.jpg",
     imageAlt: "A candidate shaking hands with an interviewer",
   },
-];
+  foodbank: {
+    description:
+      "Food and grocery shops in Tanzania, and MangiPlus, the app for ordering groceries from MangiPlus branches and local shops near you, delivered to your door or ready to collect.",
+    services: [
+      "Food and grocery shops",
+      "MangiPlus shopping app",
+      "Delivery or pickup",
+      "Selling on MangiPlus for shop owners",
+      "Wholesale stock for shops",
+    ],
+    imageAlt: "A woman unpacking a box of MangiPlus groceries at home",
+    store: { label: "Get MangiPlus on Google Play", url: MANGIPLUS_PLAY_URL },
+  },
+};
+
+const businesses: Business[] = COMPANIES.map((c) => ({
+  id: c.page,
+  name: c.name,
+  image: c.image,
+  ...copy[c.slug],
+}));
 
 /* ─── 1. Hero ─── */
 function BusinessesHero() {
@@ -96,7 +114,7 @@ function BusinessesHero() {
             Diversified Expertise. Shared Values.
           </h1>
           <p className="max-w-2xl text-base sm:text-lg text-jotofa-text-secondary dark:text-white/75 leading-relaxed">
-            JOTOFA GROUP unites three specialized subsidiaries under one
+            JOTOFA GROUP unites four specialized subsidiaries under one
             corporate umbrella - each an independent leader in its sector, all
             bound by the same commitment to quality, integrity, and lasting
             impact across Tanzania.
@@ -200,7 +218,7 @@ function Subsidiaries() {
 
 /* ─── 3. Group facts ─── */
 const groupFacts: { value: string; label: string; detail: string }[] = [
-  { value: "3", label: "Subsidiaries", detail: "Across three specialized sectors" },
+  { value: "4", label: "Subsidiaries", detail: "Across four specialized sectors" },
   { value: "500+", label: "Employees", detail: "Skilled professionals across Tanzania" },
   { value: "10,000+", label: "Clients served", detail: "Businesses and households in Tanzania" },
   { value: "10+", label: "Years of impact", detail: "Serving Tanzania since 2015" },
@@ -215,7 +233,7 @@ function GroupFacts() {
             The Scale of JOTOFA GROUP
           </h2>
           <p className="text-white/80 text-lg leading-relaxed">
-            Three subsidiaries working as one - the combined reach of our
+            Four subsidiaries working as one - the combined reach of our
             operations across Tanzania.
           </p>
         </div>
@@ -248,8 +266,8 @@ function ContactCTA() {
           Interested in our services? Let&rsquo;s talk.
         </h2>
         <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75 mb-8 max-w-xl mx-auto">
-          From ICT and telecom to cleaning and staffing - JOTOFA GROUP
-          delivers excellence under one trusted roof.
+          From ICT and telecom to cleaning, staffing and food retail - JOTOFA
+          GROUP delivers excellence under one trusted roof.
         </p>
         <PageLink page="contact" className={primaryButton}>
           Contact JOTOFA GROUP

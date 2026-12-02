@@ -16,13 +16,28 @@ import {
   RadioTower,
   Sparkles,
   Users,
+  ShoppingBasket,
+  type LucideIcon,
 } from "lucide-react";
+import { COMPANIES, type CompanySlug } from "@/lib/companies";
 
-const businessItems = [
-  { id: "utec", label: "UTEC Solutions", description: "ICT & Telecommunications", page: "utec" as PageId, image: "/images/subsidiaries/utec.jpg", logo: "/images/utec-logo.png", icon: RadioTower },
-  { id: "cleaning", label: "Cleaning & Maids", description: "Professional Cleaning Services", page: "cleaning" as PageId, image: "/images/subsidiaries/cleaning.jpg", icon: Sparkles },
-  { id: "staffing", label: "Staffing & Labour", description: "Workforce Solutions Partner", page: "staffing" as PageId, image: "/images/subsidiaries/staffing.jpg", icon: Users },
-];
+/* Menu icon per company (shown when the company has no logo of its own). */
+const companyIcons: Record<CompanySlug, LucideIcon> = {
+  utec: RadioTower,
+  cleaning: Sparkles,
+  staffing: Users,
+  foodbank: ShoppingBasket,
+};
+
+const businessItems = COMPANIES.map((c) => ({
+  id: c.slug,
+  label: c.name,
+  description: c.tagline,
+  page: c.page,
+  image: c.image,
+  logo: c.logo,
+  icon: companyIcons[c.slug],
+}));
 
 const PHONE_NUMBER = "0773 383 800";
 const PHONE_TEL = "+255773383800";
@@ -38,7 +53,7 @@ const navItems: NavItem[] = [
   { id: "contact", label: "Contact" },
 ];
 
-const subsidiariesPages: PageId[] = ["businesses", "utec", "cleaning", "staffing"];
+const subsidiariesPages: PageId[] = ["businesses", ...COMPANIES.map((c) => c.page)];
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);

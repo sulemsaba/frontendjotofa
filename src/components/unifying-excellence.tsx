@@ -24,7 +24,7 @@ export function UnifyingExcellence() {
             </h2>
 
             <p className="text-white/80 text-base sm:text-lg leading-relaxed max-w-md mb-10">
-              Three specialized sectors. One shared commitment to quality, integrity, and lasting impact across Tanzania.
+              Four specialized sectors. One shared commitment to quality, integrity, and lasting impact across Tanzania.
             </p>
 
             <PageLink
@@ -44,12 +44,12 @@ export function UnifyingExcellence() {
               className="font-medium leading-snug text-white mb-10 text-balance"
               style={{ fontSize: "clamp(1.4rem, 2.6vw, 2.25rem)" }}
             >
-              ICT, cleaning, and staffing - three subsidiaries united under one group.
+              ICT, cleaning, staffing and food retail - four subsidiaries united under one group.
             </p>
 
             <div className="space-y-6 text-white/80 leading-[1.8] max-w-2xl">
               <p className="text-base sm:text-lg">
-                We empower businesses and communities by uniting three specialized subsidiaries under one trusted roof. From telecommunications infrastructure to professional cleaning and skilled staffing - every service is built to drive real impact.
+                We empower businesses and communities by uniting four specialized subsidiaries under one trusted roof. From telecommunications infrastructure to professional cleaning, skilled staffing and food and grocery shops - every service is built to drive real impact.
               </p>
               <p className="text-base sm:text-lg">
                 JOTOFA GROUP is committed to integrity, innovation, and excellence - building a stronger Tanzania through collaboration and forward-thinking solutions.

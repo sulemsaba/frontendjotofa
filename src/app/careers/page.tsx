@@ -21,7 +21,7 @@ function CareersSkeleton() {
 export const metadata: Metadata = pageMetadata({
   title: "Careers & Job Openings",
   description:
-    "Find job openings at JOTOFA GROUP and its subsidiaries in ICT, cleaning and staffing. Browse roles in Tanzania and apply online to grow your career with us.",
+    "Find job openings at JOTOFA GROUP and its subsidiaries in ICT, cleaning, staffing and food retail. Browse roles in Tanzania and apply online.",
   path: "/careers",
 });
 

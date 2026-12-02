@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Facebook, Linkedin, Mail, Phone, MapPin, Clock } from "lucide-react";
 import { PageLink, PageId } from "@/lib/page-context";
+import { COMPANIES } from "@/lib/companies";
 
 /* Site footer: brand, three link columns, contact details with social links,
    then a bottom bar with the copyright. Nothing sits in the bottom-right corner,
@@ -25,11 +26,7 @@ const quickLinks: FooterLink[] = [
   { label: "FAQ", page: "faq" },
 ];
 
-const businessLinks: FooterLink[] = [
-  { label: "UTEC Solutions", page: "utec" },
-  { label: "Cleaning & Maids", page: "cleaning" },
-  { label: "Staffing & Labour", page: "staffing" },
-];
+const businessLinks: FooterLink[] = COMPANIES.map((c) => ({ label: c.name, page: c.page }));
 
 const careerLinks: FooterLink[] = [
   { label: "Open Positions", page: "careers" },

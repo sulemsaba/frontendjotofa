@@ -4,6 +4,7 @@
 // Client-safe: nothing here touches the network.
 
 import { resolveImageUrl } from "./api";
+import { COMPANIES } from "./companies";
 
 // --- Categories ---
 
@@ -15,9 +16,7 @@ export interface NewsCategory {
 /** Ordered list for the /news filter. Only categories that have stories are shown. */
 export const FILTER_CATEGORIES: NewsCategory[] = [
   { key: "group", label: "Group Update" },
-  { key: "utec", label: "UTEC Solutions" },
-  { key: "cleaning", label: "Cleaning & Maids" },
-  { key: "staffing", label: "Staffing & Labour" },
+  ...COMPANIES.map((c) => ({ key: c.slug, label: c.name })),
   { key: "csr", label: "CSR" },
   { key: "innovation", label: "Innovation" },
 ];
@@ -39,6 +38,11 @@ const CATEGORY_ALIASES: Record<string, NewsCategory> = {
   "staffing & labour": byKey("staffing"),
   "staffing and labour": byKey("staffing"),
   "staffing": byKey("staffing"),
+  "jotofa foodbank": byKey("foodbank"),
+  "foodbank": byKey("foodbank"),
+  "food bank": byKey("foodbank"),
+  "mangiplus": byKey("foodbank"),
+  "mangi plus": byKey("foodbank"),
   "csr": byKey("csr"),
   "innovation": byKey("innovation"),
 };
@@ -224,11 +228,11 @@ export const FALLBACK_ARTICLES: RawArticle[] = [
   }),
   demo({
     id: "f-11",
-    slug: "jotofa-group-three-subsidiaries",
+    slug: "jotofa-group-four-subsidiaries",
     categoryKey: "group",
-    title: "JOTOFA GROUP: Three Subsidiaries, One Group",
+    title: "JOTOFA GROUP: Four Subsidiaries, One Group",
     excerpt:
-      "Founded in 2015, JOTOFA GROUP brings together UTEC Solutions, Cleaning & Maids and Staffing & Labour, with more than 500 employees and over 10,000 clients served in Tanzania.",
+      "Founded in 2015, JOTOFA GROUP brings together UTEC Solutions, Cleaning & Maids, Staffing & Labour and JOTOFA FoodBank, with more than 500 employees and over 10,000 clients served in Tanzania.",
     author: "JOTOFA GROUP",
     publishedAt: "2025-03-01",
     image: "/images/news/office-reception.jpg",

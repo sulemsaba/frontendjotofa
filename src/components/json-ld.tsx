@@ -2,7 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { StructuredData } from "@/components/structured-data";
-import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { COMPANIES } from "@/lib/companies";
 
 const ORG_ID = `${SITE_URL}/#organization`;
 
@@ -19,8 +20,7 @@ const organizationSchema = {
     height: 512,
   },
   image: absoluteUrl("/images/og-image.jpg"),
-  description:
-    "A Tanzanian holding company delivering ICT and telecom, professional cleaning, and staffing solutions through three specialised subsidiaries.",
+  description: DEFAULT_DESCRIPTION,
   foundingDate: "2015",
   address: {
     "@type": "PostalAddress",
@@ -53,12 +53,14 @@ const organizationSchema = {
     "Commercial Cleaning",
     "Facility Management",
     "Staffing and Labour Supply",
+    "Food and grocery retail",
+    "E-commerce",
   ],
-  subOrganization: [
-    { "@type": "Organization", name: "UTEC Solutions", url: `${SITE_URL}/utec` },
-    { "@type": "Organization", name: "JOTOFA Cleaning & Maids", url: `${SITE_URL}/cleaning` },
-    { "@type": "Organization", name: "JOTOFA Staffing & Labour", url: `${SITE_URL}/staffing` },
-  ],
+  subOrganization: COMPANIES.map((c) => ({
+    "@type": "Organization",
+    name: c.fullName,
+    url: `${SITE_URL}${c.route}`,
+  })),
   numberOfEmployees: { "@type": "QuantitativeValue", minValue: 500 },
   areaServed: { "@type": "Country", name: "Tanzania" },
 };
@@ -77,9 +79,7 @@ const websiteSchema = {
 const PAGE_NAMES: Record<string, string> = {
   about: "About Us",
   businesses: "Our Businesses",
-  utec: "UTEC Solutions",
-  cleaning: "Cleaning & Maids",
-  staffing: "Staffing & Labour",
+  ...Object.fromEntries(COMPANIES.map((c) => [c.slug, c.name])),
   strategy: "Our Strategy",
   csr: "CSR & Community Impact",
   news: "News & Insights",

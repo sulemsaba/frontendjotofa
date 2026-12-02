@@ -13,7 +13,7 @@ function snippet(text: string, max = 160): string {
   return `${clean.slice(0, max - 3).replace(/\s+\S*$/, "")}...`;
 }
 
-const ORG_AUTHOR = /jotofa|utec|cleaning|staffing/i;
+const ORG_AUTHOR = /jotofa|utec|cleaning|staffing|foodbank|mangiplus/i;
 
 // --- Dynamic metadata per article ---
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

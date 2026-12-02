@@ -16,11 +16,10 @@ export const SITE_URL = (
 
 export const SITE_NAME = "JOTOFA GROUP";
 
-export const DEFAULT_TITLE =
-  "JOTOFA GROUP | ICT, Cleaning & Staffing Solutions in Tanzania";
+export const DEFAULT_TITLE = "JOTOFA GROUP | ICT, Cleaning, Staffing & Food Retail";
 
 export const DEFAULT_DESCRIPTION =
-  "JOTOFA GROUP is a Tanzanian holding company delivering ICT and telecom, professional cleaning, and staffing solutions through three specialised subsidiaries.";
+  "JOTOFA GROUP is a Tanzanian holding company in ICT and telecom, professional cleaning, staffing and food retail, run through four specialised subsidiaries.";
 
 export interface SeoImage {
   url: string;

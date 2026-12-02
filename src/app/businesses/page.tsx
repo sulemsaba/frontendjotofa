@@ -3,9 +3,9 @@ import { pageMetadata } from "@/lib/seo";
 import { BusinessesPage } from "@/components/pages/businesses";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Our Businesses: ICT, Cleaning & Staffing",
+  title: "Our Businesses: ICT, Cleaning, Staffing & Food",
   description:
-    "Explore JOTOFA GROUP's three subsidiaries: UTEC Solutions for ICT and telecom, Cleaning & Maids for facility hygiene, and Staffing & Labour for workforce supply.",
+    "Explore JOTOFA GROUP's four subsidiaries: UTEC Solutions for ICT and telecom, Cleaning & Maids, Staffing & Labour, and JOTOFA FoodBank for food and groceries.",
   path: "/businesses",
 });
 

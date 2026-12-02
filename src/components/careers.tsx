@@ -17,6 +17,7 @@ import { PageLink } from "@/lib/page-context";
 import type { PageId } from "@/lib/page-context";
 import { JobApplyModal, getDeadlineInfo } from "@/components/job-apply-modal";
 import { getJobs, getSubsidiaries, type PublicJob, type PublicSubsidiary } from "@/lib/api";
+import { COMPANIES } from "@/lib/companies";
 import Image from "next/image";
 
 /* ─────────────────────────────────────────────
@@ -65,20 +66,18 @@ interface HeroData {
 const defaultSubsidiaryTabs: SubsidiaryTab[] = [
   { key: "all", label: "All Jobs" },
   { key: "jotofa", label: "JOTOFA Group" },
-  { key: "utec", label: "UTEC Solutions" },
-  { key: "cleaning", label: "Cleaning & Maids" },
-  { key: "staffing", label: "Staffing & Labour" },
+  ...COMPANIES.map((c) => ({ key: c.slug, label: c.name })),
 ];
 
 const groupHero: HeroData = {
   name: "JOTOFA Group",
   tagline:
-    "Delivering excellence across industries through ICT, professional cleaning, and staffing",
+    "Delivering excellence across industries through ICT, professional cleaning, staffing and food retail",
   logo: "/images/jotofa-logo-light.png",
   heroImage: "/images/jotofa-hero-1.jpeg",
   stats: [
     { label: "Employees", value: "500+" },
-    { label: "Subsidiaries", value: "3" },
+    { label: "Subsidiaries", value: String(COMPANIES.length) },
     { label: "Location", value: "Tanzania" },
   ],
 };
@@ -125,24 +124,31 @@ const subsidiaryHeroData: Record<string, HeroData> = {
       { label: "Location", value: "Tanzania" },
     ],
   },
+  foodbank: {
+    name: "JOTOFA FoodBank",
+    tagline: "Food and grocery shops in Tanzania, and the MangiPlus shopping app",
+    logo: "",
+    monogram: "FB",
+    heroImage: "/images/foodbank/groceries-home.jpg",
+    stats: [
+      { label: "Focus", value: "Food & grocery retail" },
+      { label: "Location", value: "Tanzania" },
+    ],
+  },
 };
 
 /* Where the hero's "About" link goes for each tab. */
 const heroAboutPage: Record<string, PageId> = {
   jotofa: "about",
   all: "about",
-  utec: "utec",
-  cleaning: "cleaning",
-  staffing: "staffing",
+  ...Object.fromEntries(COMPANIES.map((c) => [c.slug, c.page])),
 };
 
 /* Company → subsidiary key mapping for filtering */
 const fallbackCompanyToSubKey: Record<string, string> = {
   "JOTOFA Group": "jotofa",
   "JOTOFA GROUP": "jotofa",
-  "UTEC Solutions": "utec",
-  "Cleaning & Maids": "cleaning",
-  "Staffing & Labour": "staffing",
+  ...Object.fromEntries(COMPANIES.flatMap((c) => [[c.name, c.slug], [c.fullName, c.slug]])),
 };
 
 /** A date `days` from today as "YYYY-MM-DD", so demo openings never go stale. */
@@ -428,7 +434,7 @@ function buildDemoJobs(): Job[] {
       remote: false,
       type: "Full-time",
       description:
-        "Support group-level financial reporting, budgeting, and controls across all three subsidiaries.",
+        "Support group-level financial reporting, budgeting, and controls across all four subsidiaries.",
       qualifications: [
         "Degree in Accounting or Finance",
         "CPA(T) or ACCA (part-qualified acceptable)",
@@ -1415,11 +1421,12 @@ export function Careers() {
              ═══════════════════════════════════════ */
           <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center sm:py-16 dark:border-white/15">
             <h3 className="text-lg font-bold text-foreground">
-              No positions found
+              {hasFilters ? "No positions found" : `No open positions at ${heroData.name} right now`}
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              We couldn&apos;t find any positions matching your criteria. Try
-              adjusting your filters or search terms.
+              {hasFilters
+                ? "We couldn't find any positions matching your criteria. Try adjusting your filters or search terms."
+                : "New roles are posted here when they open. You can also send us your CV and we will keep it on file."}
             </p>
             <button
               type="button"
@@ -1447,8 +1454,8 @@ export function Careers() {
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
               Send us your CV and a short note about the work you are looking
               for. We welcome experienced professionals and people starting
-              their careers, across UTEC Solutions, Cleaning &amp; Maids and
-              Staffing &amp; Labour.
+              their careers, across UTEC Solutions, Cleaning &amp; Maids,
+              Staffing &amp; Labour and JOTOFA FoodBank.
             </p>
             <a
               href={`mailto:${CAREERS_EMAIL}?subject=${encodeURIComponent("CV - JOTOFA GROUP careers")}`}

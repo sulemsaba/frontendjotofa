@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { COMPANIES } from "@/lib/companies";
 
 /**
  * POST /api/contact
@@ -13,8 +14,8 @@ import { NextRequest, NextResponse } from "next/server";
  * are optional so older callers keep working:
  *   { name, email, message, company?, subsidiary?, phone?, source? }
  *
- * `subsidiary` accepts an enquiry key (utec | cleaning | staffing | careers |
- * general) or its label; it is stored as the label.
+ * `subsidiary` accepts an enquiry key (a company slug from lib/companies,
+ * careers or general) or its label; it is stored as the label.
  *
  * Responses:
  *   200 { success: true, message }
@@ -24,15 +25,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const ENQUIRY_TYPES = {
-  utec: "UTEC Solutions (ICT & telecom)",
-  cleaning: "Cleaning & Maids",
-  staffing: "Staffing & Labour",
+const ENQUIRY_TYPES: Record<string, string> = {
+  ...Object.fromEntries(COMPANIES.map((c) => [c.slug, c.enquiryLabel])),
   careers: "Careers",
   general: "General enquiry",
-} as const;
-
-type EnquiryKey = keyof typeof ENQUIRY_TYPES;
+};
 
 const BACKEND_BASE = (
   process.env.CONTACT_API_BASE_URL ||
@@ -52,12 +49,16 @@ function enquiryLabel(value: unknown): string {
   const raw = text(value, 120);
   if (!raw) return ENQUIRY_TYPES.general;
   const lower = raw.toLowerCase();
-  if (lower in ENQUIRY_TYPES) return ENQUIRY_TYPES[lower as EnquiryKey];
+  if (Object.prototype.hasOwnProperty.call(ENQUIRY_TYPES, lower)) return ENQUIRY_TYPES[lower];
   for (const label of Object.values(ENQUIRY_TYPES)) {
     const short = label.replace(/\s*\(.*\)$/, "").toLowerCase();
     if (lower === label.toLowerCase() || lower === short) return label;
   }
+  for (const c of COMPANIES) {
+    if (lower === c.name.toLowerCase() || lower === c.fullName.toLowerCase()) return c.enquiryLabel;
+  }
   if (lower.startsWith("utec")) return ENQUIRY_TYPES.utec;
+  if (/foodbank|food bank|mangi/.test(lower)) return ENQUIRY_TYPES.foodbank;
   return raw;
 }
 

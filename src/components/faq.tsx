@@ -11,7 +11,7 @@ const faqs = [
   {
     question: "What industries does JOTOFA GROUP operate in?",
     answer:
-      "JOTOFA GROUP operates across three key sectors: ICT & Telecommunications through UTEC Solutions, professional cleaning through Cleaning & Maids, and workforce services through Staffing & Labour.",
+      "JOTOFA GROUP operates across four key sectors: ICT & Telecommunications through UTEC Solutions, professional cleaning through Cleaning & Maids, workforce services through Staffing & Labour, and food and grocery retail through JOTOFA FoodBank and its MangiPlus shopping app.",
   },
   {
     question: "Where are JOTOFA GROUP's services available?",

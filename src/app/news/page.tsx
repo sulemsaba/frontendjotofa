@@ -6,7 +6,7 @@ import { News } from "@/components/news";
 export const metadata: Metadata = pageMetadata({
   title: "News & Insights",
   description:
-    "The latest from JOTOFA GROUP and its subsidiaries: group announcements, project milestones, CSR updates and insights on ICT, cleaning and staffing.",
+    "The latest from JOTOFA GROUP and its subsidiaries: group announcements, project milestones, CSR updates and insights on ICT, cleaning, staffing and food retail.",
   path: "/news",
 });
 

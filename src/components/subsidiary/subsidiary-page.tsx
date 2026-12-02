@@ -1,6 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, Phone } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { PageLink } from "@/lib/page-context";
 import { TestimonialSlider } from "../testimonial-slider";
 import { ServiceRows } from "./service-rows";
@@ -34,6 +35,23 @@ const STAT_COLUMNS: Record<number, string> = {
   4: "grid-cols-2 sm:grid-cols-4",
 };
 
+/* Contact link: plain /contact, or /contact?enquiry=... when the page
+   preselects its company in the enquiry form. */
+function ContactLink({ enquiry, className, children }: { enquiry?: string; className: string; children: ReactNode }) {
+  if (!enquiry) {
+    return (
+      <PageLink page="contact" className={className}>
+        {children}
+      </PageLink>
+    );
+  }
+  return (
+    <Link href={`/contact?enquiry=${encodeURIComponent(enquiry)}`} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 function StatsRow({ stats }: { stats: SubsidiaryStat[] }) {
   if (stats.length === 0) return null;
   return (
@@ -53,7 +71,8 @@ function StatsRow({ stats }: { stats: SubsidiaryStat[] }) {
 }
 
 export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; children?: ReactNode }) {
-  const { name, hero, stats, services, testimonials, closing } = data;
+  const { name, hero, stats, services, testimonials, closing, enquiry } = data;
+  const hasTestimonials = !!testimonials && testimonials.items.length > 0;
 
   return (
     <div className="bg-background text-foreground">
@@ -76,11 +95,26 @@ export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; c
                 {hero.intro}
               </p>
 
-              <div className="mt-9">
-                <PageLink page="contact" className={`${PRIMARY_BUTTON} focus-visible:ring-offset-background`}>
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                {hero.primaryAction && (
+                  <a
+                    href={hero.primaryAction.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${PRIMARY_BUTTON} focus-visible:ring-offset-background`}
+                  >
+                    {hero.primaryAction.label}
+                    <ArrowUpRight aria-hidden className="h-4 w-4" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                )}
+                <ContactLink
+                  enquiry={enquiry}
+                  className={`${hero.primaryAction ? SECONDARY_BUTTON : PRIMARY_BUTTON} focus-visible:ring-offset-background`}
+                >
                   {hero.ctaLabel}
                   <ArrowRight aria-hidden className="h-4 w-4" />
-                </PageLink>
+                </ContactLink>
               </div>
             </div>
 
@@ -107,14 +141,16 @@ export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; c
 
       {children}
 
-      <TestimonialSlider
-        title={testimonials.title}
-        subtitle={testimonials.subtitle}
-        testimonials={testimonials.items}
-      />
+      {hasTestimonials && (
+        <TestimonialSlider
+          title={testimonials.title}
+          subtitle={testimonials.subtitle}
+          testimonials={testimonials.items}
+        />
+      )}
 
-      {/* Closing call to action */}
-      <section className="bg-background pb-16 sm:pb-24">
+      {/* Closing call to action (needs its own top space when no testimonials precede it) */}
+      <section className={`bg-background pb-16 sm:pb-24 ${hasTestimonials ? "" : "pt-16 sm:pt-24"}`}>
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-8 rounded-2xl border border-border bg-card px-6 py-10 sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:px-14 lg:py-14">
             <div className="max-w-2xl">
@@ -126,10 +162,10 @@ export function SubsidiaryPage({ data, children }: { data: SubsidiaryPageData; c
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
-              <PageLink page="contact" className={`${PRIMARY_BUTTON} focus-visible:ring-offset-card`}>
+              <ContactLink enquiry={enquiry} className={`${PRIMARY_BUTTON} focus-visible:ring-offset-card`}>
                 {closing.ctaLabel}
                 <ArrowRight aria-hidden className="h-4 w-4" />
-              </PageLink>
+              </ContactLink>
               <a href={`tel:${PHONE_TEL}`} className={`${SECONDARY_BUTTON} focus-visible:ring-offset-card`}>
                 <Phone aria-hidden className="h-4 w-4" />
                 Call {PHONE_DISPLAY}

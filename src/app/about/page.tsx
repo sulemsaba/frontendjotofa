@@ -5,7 +5,7 @@ import { About } from "@/components/about";
 export const metadata: Metadata = pageMetadata({
   title: "About Us: Our Story, Mission & Leadership",
   description:
-    "Since 2015, JOTOFA GROUP has grown into a Tanzanian holding company with three subsidiaries in ICT, cleaning and staffing. Meet our leadership and mission.",
+    "Since 2015, JOTOFA GROUP has grown into a Tanzanian holding company with four subsidiaries in ICT, cleaning, staffing and food retail. Our story and mission.",
   path: "/about",
 });
 

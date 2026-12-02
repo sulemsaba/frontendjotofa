@@ -5,7 +5,7 @@ import { FAQ } from "@/components/faq";
 export const metadata: Metadata = pageMetadata({
   title: "Frequently Asked Questions",
   description:
-    "Answers to common questions about JOTOFA GROUP: what our three subsidiaries do, where we operate, how to partner with us and how to apply for a job.",
+    "Answers to common questions about JOTOFA GROUP: what our four subsidiaries do, where we operate, how to partner with us and how to apply for a job.",
   path: "/faq",
 });
 

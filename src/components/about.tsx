@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { PageLink, PageId } from "@/lib/page-context";
+import { COMPANIES, type CompanySlug } from "@/lib/companies";
 
 /* ──────────────────────────────────────────────────────────────────────────
    About JOTOFA GROUP - editorial and minimal. Headings carry each section on
@@ -50,7 +51,7 @@ const timeline: Milestone[] = [
     year: "2021",
     title: "Staffing & Labour",
     description:
-      "Completed our three-pillar ecosystem by connecting skilled talent with opportunity across Tanzania.",
+      "Added a third pillar to the group by connecting skilled talent with opportunity across Tanzania.",
   },
 ];
 
@@ -63,7 +64,7 @@ const values: Value[] = [
   { title: "Integrity", description: "Honesty and transparency in every interaction" },
   { title: "Innovation", description: "Cutting-edge technology solving real problems" },
   { title: "Excellence", description: "Highest standards in everything we do" },
-  { title: "Unity", description: "Three arms, one unified vision" },
+  { title: "Unity", description: "Four arms, one unified vision" },
   { title: "Impact", description: "Empowering communities across Tanzania" },
 ];
 
@@ -75,33 +76,38 @@ interface EcoSubsidiary {
   image: string;
 }
 
-const ecosystem: EcoSubsidiary[] = [
-  {
-    name: "UTEC Solutions",
+/* Page-specific copy per company; names, routes and photos come from lib/companies. */
+const aboutCopy: Record<CompanySlug, { description: string; sector: string }> = {
+  utec: {
     description: "Cutting-edge ICT infrastructure, telecommunications, and digital transformation",
-    page: "utec",
-    image: "/images/subsidiaries/utec.jpg",
+    sector: "ICT & Telecommunications",
   },
-  {
-    name: "Cleaning & Maids",
+  cleaning: {
     description: "Premium cleaning for commercial, residential, and industrial spaces",
-    page: "cleaning",
-    image: "/images/subsidiaries/cleaning.jpg",
+    sector: "Facility & Cleaning",
   },
-  {
-    name: "Staffing & Labour",
+  staffing: {
     description: "Connecting talent with opportunity - skilled and semi-skilled labour supply",
-    page: "staffing",
-    image: "/images/subsidiaries/staffing.jpg",
+    sector: "Workforce Solutions",
   },
-];
+  foodbank: {
+    description: "Food and grocery shops in Tanzania, and MangiPlus, the app for ordering from shops near you",
+    sector: "Food & Grocery Retail",
+  },
+};
 
-/* Compact hero strip - the three arms with a short sector tag. */
-const arms: { name: string; sector: string }[] = [
-  { name: "UTEC Solutions", sector: "ICT & Telecommunications" },
-  { name: "Cleaning & Maids", sector: "Facility & Cleaning" },
-  { name: "Staffing & Labour", sector: "Workforce Solutions" },
-];
+const ecosystem: EcoSubsidiary[] = COMPANIES.map((c) => ({
+  name: c.name,
+  description: aboutCopy[c.slug].description,
+  page: c.page,
+  image: c.image,
+}));
+
+/* Compact hero strip - the four arms with a short sector tag. */
+const arms: { name: string; sector: string }[] = COMPANIES.map((c) => ({
+  name: c.name,
+  sector: aboutCopy[c.slug].sector,
+}));
 
 interface Stat {
   number: string;
@@ -109,7 +115,7 @@ interface Stat {
 }
 
 const stats: Stat[] = [
-  { number: "3", label: "Specialized Sectors" },
+  { number: "4", label: "Specialized Sectors" },
   { number: "500+", label: "Dedicated Employees" },
   { number: "10k+", label: "Clients Served" },
   { number: "24/7", label: "Operational Support" },
@@ -123,15 +129,15 @@ function AboutHero() {
       <div className="container-wide pt-8 sm:pt-12 lg:pt-16 pb-14 sm:pb-20 lg:pb-24">
         <div className="max-w-4xl">
           <h1 className="h-display text-foreground mb-6 sm:mb-8 text-balance">
-            Three specialized arms.
+            Four specialized arms.
             <br className="hidden sm:block" />{" "}
             <span className="text-jotofa-text-secondary dark:text-white/70">One unified standard.</span>
           </h1>
           <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75 max-w-2xl mb-9 sm:mb-10">
             JOTOFA GROUP is a diversified Tanzanian holding company delivering
             excellence through ICT &amp; telecommunications, professional
-            cleaning, and staffing - serving businesses and communities under
-            one trusted standard of quality.
+            cleaning, staffing and food retail - serving businesses and
+            communities under one trusted standard of quality.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <PageLink page="contact" className={primaryButton}>
@@ -146,8 +152,8 @@ function AboutHero() {
           </div>
         </div>
 
-        {/* The three arms as a minimal typographic strip */}
-        <ul className="mt-14 sm:mt-16 lg:mt-20 pt-8 sm:pt-10 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-6">
+        {/* The four arms as a minimal typographic strip */}
+        <ul className="mt-14 sm:mt-16 lg:mt-20 pt-8 sm:pt-10 border-t border-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-6">
           {arms.map((arm) => (
             <li key={arm.name}>
               <div className="text-lg font-semibold text-foreground leading-tight">{arm.name}</div>
@@ -168,7 +174,7 @@ function Story() {
           <h2 className="h2 text-foreground mb-5 sm:mb-6">Our Journey</h2>
           <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75">
             What began as a vision to deliver integrated business solutions in
-            Tanzania has grown into three specialized subsidiaries under one
+            Tanzania has grown into four specialized subsidiaries under one
             group.
           </p>
         </div>
@@ -207,7 +213,7 @@ function Purpose() {
               <p className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75">
                 To empower businesses and communities across Tanzania by
                 delivering specialized, high-quality solutions in technology,
-                facility management, and human capital.
+                facility management, human capital and food retail.
               </p>
             </div>
 
@@ -215,7 +221,7 @@ function Purpose() {
               <h3 className="text-lg font-semibold text-foreground mb-2">Our Vision</h3>
               <p className="text-[15px] leading-relaxed text-jotofa-text-secondary dark:text-white/75">
                 To be Tanzania&apos;s most trusted and integrated holding
-                company, recognized for uniting three specialized arms under one
+                company, recognized for uniting four specialized arms under one
                 commitment to quality, innovation, and impact.
               </p>
             </div>
@@ -256,7 +262,7 @@ function Ecosystem() {
     <section className="border-b border-border section-py">
       <div className="container-wide">
         <div className="max-w-[640px] mb-10 sm:mb-12 lg:mb-16">
-          <h2 className="h2 text-foreground mb-5 sm:mb-6">Three Arms, One Vision</h2>
+          <h2 className="h2 text-foreground mb-5 sm:mb-6">Four Arms, One Vision</h2>
           <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75">
             Each subsidiary is a pillar of our group - specialized, yet united
             by a commitment to quality, innovation, and impact.
@@ -318,8 +324,8 @@ function CTA() {
         </h2>
         <p className="text-base sm:text-lg leading-[1.7] text-jotofa-text-secondary dark:text-white/75 mb-8 sm:mb-10 max-w-[600px] mx-auto">
           Whether you need ICT &amp; telecommunications, professional cleaning,
-          or staffing solutions - JOTOFA GROUP delivers excellence under one
-          trusted roof.
+          staffing solutions or food and groceries - JOTOFA GROUP delivers
+          excellence under one trusted roof.
         </p>
         <PageLink page="contact" className={primaryButton}>
           Contact JOTOFA GROUP

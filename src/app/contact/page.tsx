@@ -5,7 +5,7 @@ import { Contact } from "@/components/contact";
 export const metadata: Metadata = pageMetadata({
   title: "Contact Us",
   description:
-    "Contact JOTOFA GROUP at HT House, Ubungo, Dar es Salaam. Call 0773 383 800 or email info@jotofagroup.co.tz for ICT, cleaning or staffing enquiries.",
+    "Contact JOTOFA GROUP at HT House, Ubungo, Dar es Salaam. Call 0773 383 800 or email info@jotofagroup.co.tz for ICT, cleaning, staffing or food retail enquiries.",
   path: "/contact",
 });
 

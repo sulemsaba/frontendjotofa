@@ -2,15 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, CheckCircle2, Loader2 } from "lucide-react";
+import { COMPANIES } from "@/lib/companies";
 
 /* Values posted as `subsidiary` to /api/contact (the route maps them to labels). */
-const ENQUIRY_OPTIONS = [
-  { value: "utec", label: "UTEC Solutions (ICT & telecom)" },
-  { value: "cleaning", label: "Cleaning & Maids" },
-  { value: "staffing", label: "Staffing & Labour" },
+const ENQUIRY_OPTIONS: { value: string; label: string }[] = [
+  ...COMPANIES.map((c) => ({ value: c.slug, label: c.enquiryLabel })),
   { value: "careers", label: "Careers" },
   { value: "general", label: "General enquiry" },
-] as const;
+];
 
 const ADDRESS = "HT House, 2nd Floor, Simu 2000 Road, Ubungo, P.O. Box 75075, Dar es Salaam";
 const HOURS = "Mon - Fri, 8:00am - 6:00pm";

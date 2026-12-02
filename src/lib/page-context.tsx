@@ -16,6 +16,7 @@ export type PageId =
   | "utec"
   | "cleaning"
   | "staffing"
+  | "foodbank"
   | "faq";
 
 interface PageContextType {
@@ -59,6 +60,7 @@ function pathnameToPageId(pathname: string | null): PageId {
     "utec",
     "cleaning",
     "staffing",
+    "foodbank",
     "faq",
   ];
 
@@ -115,7 +117,7 @@ export function PageProvider({ children }: { children: ReactNode }) {
     const allPages: PageId[] = [
       "about", "businesses", "strategy", "csr", "news",
       "careers", "contact", "utec", "cleaning",
-      "staffing", "faq",
+      "staffing", "foodbank", "faq",
     ];
     const schedule = (cb: () => void) =>
       "requestIdleCallback" in window

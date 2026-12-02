@@ -11,6 +11,7 @@ import {
 } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { PageLink, PageId } from "@/lib/page-context";
+import { companyBySlug } from "@/lib/companies";
 
 /* ──────────────────────────────────────────────────────────────────────────
    Ecosystem Showcase - the home page's one authored motion moment.
@@ -40,8 +41,8 @@ interface Sub {
 
 const subs: Sub[] = [
   {
-    name: "UTEC Solutions",
-    page: "utec",
+    name: companyBySlug("utec").name,
+    page: companyBySlug("utec").page,
     description:
       "From safety and surveillance to solar and IT - UTEC protects and powers businesses across Tanzania.",
     offerings: [
@@ -92,8 +93,8 @@ const subs: Sub[] = [
     ],
   },
   {
-    name: "Cleaning & Maids",
-    page: "cleaning",
+    name: companyBySlug("cleaning").name,
+    page: companyBySlug("cleaning").page,
     description:
       "Premium cleaning and housekeeping for commercial, residential, and industrial spaces.",
     offerings: [
@@ -133,8 +134,8 @@ const subs: Sub[] = [
     ],
   },
   {
-    name: "Staffing & Labour",
-    page: "staffing",
+    name: companyBySlug("staffing").name,
+    page: companyBySlug("staffing").page,
     description:
       "Recruitment, labour outsourcing, and HR consulting - the right talent for the right role.",
     offerings: [
@@ -173,12 +174,53 @@ const subs: Sub[] = [
       },
     ],
   },
+  {
+    name: companyBySlug("foodbank").name,
+    page: companyBySlug("foodbank").page,
+    description:
+      "Food and grocery shops in Tanzania, and MangiPlus - the app for ordering from the shops near you.",
+    offerings: [
+      {
+        image: "/images/foodbank/groceries-box.jpg",
+        title: "Food & Groceries",
+        description:
+          "Flour, rice, sugar, cooking oil, drinks, household items and more.",
+        benefits: [
+          "MangiPlus branches and local shops",
+          "Browse by category or search",
+          "This week's offers in the app",
+        ],
+      },
+      {
+        image: "/images/foodbank/app-home.jpg",
+        title: "The MangiPlus App",
+        description:
+          "Pin your location and order from the shops that serve your area.",
+        benefits: [
+          "Delivery to your door or pickup from the shop",
+          "Cash on delivery - check your order before you pay",
+          "Follow your order until it is delivered",
+        ],
+      },
+      {
+        image: "/images/foodbank/app-wholesale.jpg",
+        title: "For Shop Owners",
+        description:
+          "Shop owners can sell on MangiPlus and buy stock in the same app.",
+        benefits: [
+          "Register your shop on MangiPlus",
+          "Manage it from the MangiPlus dashboard",
+          "Buy stock at wholesale prices",
+        ],
+      },
+    ],
+  },
 ];
 
 
 // Section heights (static literals so Tailwind can see them). Roughly 60vh of
 // page per offering: long enough to read each step, short enough that the
-// three sections do not dominate the home page.
+// subsidiary sections do not dominate the home page.
 const HEIGHT_BY_STEPS: Record<number, string> = {
   3: "h-[190vh] lg:h-[180vh]",
   4: "h-[250vh] lg:h-[240vh]",
@@ -482,7 +524,7 @@ export function EcosystemShowcase() {
           id="ecosystem-heading"
           className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-jotofa-navy dark:text-white mb-4 text-balance"
         >
-          Three Arms, One Group
+          Four Arms, One Group
         </h2>
         <p className="mx-auto max-w-2xl text-jotofa-text-secondary dark:text-white/75 text-lg">
           Each subsidiary is a pillar of JOTOFA GROUP - specialized, yet united by a shared
